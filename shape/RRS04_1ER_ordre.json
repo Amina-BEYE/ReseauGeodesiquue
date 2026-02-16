@@ -1,0 +1,22 @@
+{"type":"FeatureCollection", "features": [
+{"type":"Feature","geometry":{"type":"Point","coordinates":[237324.957,1628911.262]},"properties":{"Nom":"RRS01","X(coord)":237324.95699999997,"Y(coord)":1628911.262,"Altitude":50.059,"Ordre":1,"localité":"Hann"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[291601.039,1635533.355]},"properties":{"Nom":"RRS02","X(coord)":291601.039,"Y(coord)":1635533.355,"Altitude":110.976,"Ordre":1,"localité":"Thies"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[365056.28,1620169.993]},"properties":{"Nom":"RRS03","X(coord)":365056.28,"Y(coord)":1620169.9929999998,"Altitude":37.736,"Ordre":1,"localité":"Diourbel"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[487433.96,1702167.928]},"properties":{"Nom":"RRS04","X(coord)":487433.96,"Y(coord)":1702167.928,"Altitude":47.812,"Ordre":1,"localité":"Linguere(GMI)"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[369142.515,1727646.247]},"properties":{"Nom":"RRS05","X(coord)":369142.515,"Y(coord)":1727646.247,"Altitude":67.699,"Ordre":1,"localité":"Louga"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[342308.276,1772529.693]},"properties":{"Nom":"RRS06","X(coord)":342308.276,"Y(coord)":1772529.693,"Altitude":32.529,"Ordre":1,"localité":"st.Louis"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[504657.819,1841137.918]},"properties":{"Nom":"RRS07","X(coord)":504657.819,"Y(coord)":1841137.918,"Altitude":44.434,"Ordre":1,"localité":"Podor"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[680741.403,1725375.384]},"properties":{"Nom":"RRS08","X(coord)":680741.403,"Y(coord)":1725375.384,"Altitude":50.908,"Ordre":1,"localité":"Ouro-sogui"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[612109.621,1691541.441]},"properties":{"Nom":"RRS09","X(coord)":612109.6209999999,"Y(coord)":1691541.441,"Altitude":64.016,"Ordre":1,"localité":"Ranerou"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[800026.79,1599919.876]},"properties":{"Nom":"RRS10","X(coord)":800026.7899999999,"Y(coord)":1599919.876,"Altitude":65.242,"Ordre":1,"localité":"Kidira"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[643762.255,1523195.192]},"properties":{"Nom":"RRS11","X(coord)":643762.255,"Y(coord)":1523195.192,"Altitude":68.547,"Ordre":1,"localité":"Tambacounda"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[805648.247,1390010.915]},"properties":{"Nom":"RRS12","X(coord)":805648.247,"Y(coord)":1390010.915,"Altitude":156.935,"Ordre":1,"localité":"Kedougou"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[506590.092,1425870.89]},"properties":{"Nom":"RRS13","X(coord)":506590.092,"Y(coord)":1425870.89,"Altitude":48.364,"Ordre":1,"localité":"Kolda"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[361649.971,1389239.848]},"properties":{"Nom":"RRS14","X(coord)":361649.97099999996,"Y(coord)":1389239.848,"Altitude":47.088,"Ordre":1,"localité":"Ziguinchor"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[326814.816,1442406.336]},"properties":{"Nom":"RRS15","X(coord)":326814.816,"Y(coord)":1442406.336,"Altitude":33.673,"Ordre":1,"localité":"Diouloulou"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[351483.322,1535226.964]},"properties":{"Nom":"RRS16","X(coord)":351483.322,"Y(coord)":1535226.964,"Altitude":38.353,"Ordre":1,"localité":"Sokone"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[383241.378,1563525.142]},"properties":{"Nom":"RRS17","X(coord)":383241.3780000001,"Y(coord)":1563525.142,"Altitude":33.941,"Ordre":1,"localité":"Kaolack"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[520684.333,1545718.187]},"properties":{"Nom":"RRS18","X(coord)":520684.333,"Y(coord)":1545718.187,"Altitude":42.512,"Ordre":1,"localité":"Koungheul"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[348474.783,1584306.208]},"properties":{"Nom":"RRS19","X(coord)":348474.783,"Y(coord)":1584306.208,"Altitude":34.088,"Ordre":1,"localité":"Fatick"}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[287102.072,1595774.986]},"properties":{"Nom":"RRS20","X(coord)":287102.072,"Y(coord)":1595774.986,"Altitude":42.663,"Ordre":1,"localité":"Mbour"}}
+]}

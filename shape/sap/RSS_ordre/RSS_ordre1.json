@@ -1,0 +1,22 @@
+{"type":"GeometryCollection", "geometries": [
+{"type":"Point","coordinates":[237324.95699999997,1628911.262]},
+{"type":"Point","coordinates":[291601.039,1635533.355]},
+{"type":"Point","coordinates":[365056.28,1620169.9929999998]},
+{"type":"Point","coordinates":[487433.96,1702167.928]},
+{"type":"Point","coordinates":[369142.515,1727646.247]},
+{"type":"Point","coordinates":[342308.276,1772529.693]},
+{"type":"Point","coordinates":[504657.819,1841137.918]},
+{"type":"Point","coordinates":[680741.403,1725375.384]},
+{"type":"Point","coordinates":[612109.6209999999,1691541.441]},
+{"type":"Point","coordinates":[800026.7899999999,1599919.876]},
+{"type":"Point","coordinates":[643762.255,1523195.192]},
+{"type":"Point","coordinates":[805648.247,1390010.915]},
+{"type":"Point","coordinates":[506590.092,1425870.89]},
+{"type":"Point","coordinates":[361649.97099999996,1389239.848]},
+{"type":"Point","coordinates":[326814.816,1442406.336]},
+{"type":"Point","coordinates":[351483.322,1535226.964]},
+{"type":"Point","coordinates":[383241.3780000001,1563525.142]},
+{"type":"Point","coordinates":[520684.333,1545718.187]},
+{"type":"Point","coordinates":[348474.783,1584306.208]},
+{"type":"Point","coordinates":[287102.072,1595774.986]}
+]}

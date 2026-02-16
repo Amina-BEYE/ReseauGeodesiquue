@@ -1,0 +1,2891 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Réseau Géodésique du Sénégal</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+    <style>
+        /* VOTRE CSS EXISTANT - JE GARDE TOUT */
+        /* RESET */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            background: #f5f5f5;
+        }
+
+        /* Container principal */
+        #map-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+        }
+
+        /* CARTE */
+        #map {
+            position: absolute;
+            top: 70px;
+            left: 0;
+            width: 100%;
+            height: calc(100vh - 70px);
+            background: #f8f9fa;
+            z-index: 1;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 70px;
+            background: #00853f;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .navbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-right: 40px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 15px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        /* ⭐⭐⭐ AJOUTEZ DANS VOTRE CSS ⭐⭐⭐ */
+        .search-row select {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            background: white;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .search-row select:disabled {
+            background: #f8f9fa;
+            color: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .search-row select:focus {
+            outline: none;
+            border-color: #00853f;
+            box-shadow: 0 0 0 2px rgba(0, 133, 63, 0.2);
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #00853f, #fdef42, #e31b23);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand-text h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+            line-height: 1.2;
+        }
+
+        .brand-text .subtitle {
+            font-size: 0.8rem;
+            color: #5d6d7e;
+            font-weight: 500;
+        }
+
+        #locate-btn:hover span {
+            text-decoration: underline;
+        }
+
+        /* Contrôles de la carte */
+        .map-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-right: 30px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 12px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .map-type-buttons {
+            display: flex;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 4px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .map-type-btn {
+            padding: 8px 16px;
+            border: none;
+            background: none;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #6c757d;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .map-type-btn.active {
+            background: white;
+            color: #2c3e50;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .map-type-btn:hover {
+            color: #2c3e50;
+        }
+
+        .zoom-controls {
+            display: flex;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .zoom-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: white;
+            color: #6c757d;
+            font-size: 1.2rem;
+            font-weight: 300;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .zoom-btn:hover {
+            background: #f8f9fa;
+            color: #2c3e50;
+        }
+
+        .zoom-btn:first-child {
+            border-right: 1px solid #e0e0e0;
+        }
+
+        /* VERSION ULTRA COMPACTE */
+        .region-controls {
+            display: flex;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 4px 6px;
+            border-radius: 6px;
+            backdrop-filter: blur(10px);
+            border: 1px solid #e0e0e0;
+            margin-right: 8px;
+        }
+
+        .region-select {
+            padding: 4px 6px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            background: white;
+            color: #2c3e50;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+            min-width: 100px;
+            max-width: 100px;
+        }
+
+        .region-btn {
+            padding: 4px 6px;
+            background: linear-gradient(135deg, #00853f, #00a651);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-left: 4px;
+            font-size: 0.65rem;
+            min-width: 35px;
+        }
+
+        .scale-control {
+            margin-left: 15px;
+            font-size: 0.8rem;
+            color: #6c757d;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid #e0e0e0;
+            font-weight: 500;
+        }
+
+        /* Contrôle des couches */
+        .layer-control {
+            margin-left: auto;
+            position: relative;
+        }
+
+        .layer-toggle {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #2c3e50;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .layer-toggle:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-1px);
+        }
+
+        /* SIDEBAR */
+        /* CORRECTION SIDEBAR - HAUTEUR ET DÉFILEMENT */
+        .sidebar {
+            position: absolute;
+            top: 70px;
+            left: 20px;
+            width: 380px;
+            height: 380px;
+            /* Ajusté pour mieux s'adapter */
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid #ecf0f1;
+            background: white;
+            border-radius: 12px 12px 0 0;
+            flex-shrink: 0;
+            /* Empêche le header de rétrécir */
+        }
+
+        .points-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            min-height: 30px;
+            /* Hauteur minimale */
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .sidebar-header h3 {
+            color: #2c3e50;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .search-section h4 {
+            color: #2c3e50;
+            font-size: 0.8rem;
+            /* Réduit */
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .search-section {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .search-section h4 {
+            color: #2c3e50;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 4px;
+        }
+
+        /* OPTIMISER LES STATISTIQUES */
+        .stats {
+            display: flex;
+            gap: 6px;
+            font-size: 0.7rem;
+            /* Réduit */
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 500;
+            flex: 1;
+            min-width: 100px;
+            justify-content: center;
+        }
+
+        .search-row select,
+        .search-row input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            background: white;
+        }
+
+        .search-row select:focus,
+        .search-row input:focus {
+            outline: none;
+            border-color: #00853f;
+            box-shadow: 0 0 0 2px rgba(0, 133, 63, 0.2);
+        }
+
+        .search-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #00853f, #00a651);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 133, 63, 0.3);
+        }
+
+        .controls select,
+        .controls input {
+            padding: 10px 15px;
+            border: 1px solid #dcdfe6;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .controls select:focus,
+        .controls input:focus {
+            outline: none;
+            border-color: #00853f;
+            box-shadow: 0 0 0 2px rgba(0, 133, 63, 0.2);
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            font-size: 0.85rem;
+            margin-top: 15px;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+
+        .stat-active {
+            background: rgba(0, 133, 63, 0.1);
+            color: #00853f;
+        }
+
+        .stat-destroyed {
+            background: rgba(253, 239, 66, 0.2);
+            color: #d4b300;
+        }
+
+        .stat-permanent {
+            background: rgba(52, 152, 219, 0.1);
+            color: #2980b9;
+        }
+
+        .stat-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .stat-active .stat-indicator {
+            background: #00853f;
+        }
+
+        .stat-destroyed .stat-indicator {
+            background: #fdef42;
+        }
+
+        .stat-permanent .stat-indicator {
+            background: #3498db;
+        }
+
+        .points-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .point-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            margin: 6px 0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            border-left: 4px solid #00853f;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s ease;
+        }
+
+        .point-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            background: #f8f9fa;
+        }
+
+        .point-marker {
+            width: 12px;
+            height: 12px;
+            margin-right: 12px;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .point-info {
+            flex: 1;
+        }
+
+        .point-code {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 0.95rem;
+        }
+
+        .point-name {
+            color: #7f8c8d;
+            font-size: 0.85rem;
+            margin-top: 2px;
+        }
+
+        .point-location {
+            color: #95a5a6;
+            font-size: 0.75rem;
+            margin-top: 2px;
+        }
+
+        /* Styles Leaflet */
+        .leaflet-container {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8f9fa;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            border: none;
+        }
+
+        .leaflet-popup-content {
+            margin: 15px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .leaflet-popup-content h4 {
+            color: #2c3e50;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .leaflet-popup-content p {
+            margin: 4px 0;
+            font-size: 0.9rem;
+            color: #5d6d7e;
+        }
+
+        .leaflet-popup-content button {
+            width: 100%;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #00853f, #00a651);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .leaflet-popup-content button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 133, 63, 0.3);
+        }
+
+        /* CORRECTION BARRE D'ÉCHELLE LEAFLET */
+        .leaflet-control-scale {
+            margin-left: 8px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .leaflet-control-scale-line {
+            background: rgba(255, 255, 255, 0.9) !important;
+            border: 1px solid #ccc !important;
+            border-top: none !important;
+            color: #2c3e50 !important;
+            font-size: 0.75rem !important;
+            font-weight: 500 !important;
+            padding: 2px 4px !important;
+        }
+
+        /* Styles pour les marqueurs */
+        .rrs1-marker {
+            background: transparent !important;
+            border: none !important;
+        }
+
+        .rrs2-marker {
+            background: transparent !important;
+            border: none !important;
+        }
+
+        .permanent-marker {
+            background: transparent !important;
+            border: none !important;
+        }
+
+        /* Animation au survol */
+        .custom-marker:hover {
+            transform: scale(1.3);
+            transition: transform 0.3s ease;
+        }
+
+        .layer-panel {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 10px;
+            width: 300px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            border: 1px solid #e0e0e0;
+            padding: 20px;
+            z-index: 2000;
+            display: none;
+            /* Solution radicale */
+            pointer-events: none;
+        }
+
+        .layer-panel.active {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        /* Réactiver les événements uniquement pour les éléments interactifs */
+        .layer-panel input,
+        .layer-panel label,
+        .layer-panel button,
+        .layer-panel h3,
+        .layer-panel h4,
+        .layer-panel .layer-group,
+        .layer-panel .layer-option {
+            pointer-events: auto;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .layer-group {
+            margin-bottom: 20px;
+        }
+
+        .layer-group h4 {
+            color: #2c3e50;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .layer-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .layer-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+        }
+
+        .layer-option label {
+            flex: 1;
+            font-size: 0.85rem;
+            color: #5d6d7e;
+            cursor: pointer;
+        }
+
+        .layer-count {
+            font-size: 0.75rem;
+            color: #95a5a6;
+            background: #f8f9fa;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            z-index: 999;
+            pointer-events: none;
+        }
+
+        .overlay.active {
+            display: block;
+            pointer-events: auto;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+
+        /* LÉGENDE AVEC LES VRAIES ICÔNES */
+        .custom-legend {
+            background: rgba(255, 255, 255, 0.98) !important;
+            border: 2px solid #00853f !important;
+            border-radius: 12px !important;
+            padding: 15px !important;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            box-shadow: 0 6px 25px rgba(0, 0, 0, 0.2) !important;
+            backdrop-filter: blur(10px);
+            min-width: 250px;
+        }
+
+        .legend-title {
+            font-weight: 700 !important;
+            color: #00853f !important;
+            font-size: 0.85rem !important;
+            margin-bottom: 12px !important;
+            text-align: center;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 8px;
+        }
+
+        .legend-item {
+            display: flex !important;
+            align-items: center !important;
+            margin-bottom: 10px !important;
+            font-size: 0.8rem !important;
+            color: #2c3e50 !important;
+        }
+
+        .legend-icon {
+            margin-right: 10px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+
+        /* ICÔNE RRS1 - Cercle vert identique à la carte */
+        .rrs1-icon {
+            width: 18px !important;
+            height: 18px !important;
+            background: #00853f !important;
+            border: 3px solid white !important;
+            border-radius: 50% !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+        }
+
+        /* ICÔNE RRS2 - Triangle identique à la carte */
+        .rrs2-icon {
+            position: relative !important;
+            width: 20px !important;
+            height: 18px !important;
+        }
+
+        .rrs2-icon::before {
+            content: '' !important;
+            position: absolute !important;
+            width: 0 !important;
+            height: 0 !important;
+            border-left: 10px solid transparent !important;
+            border-right: 10px solid transparent !important;
+            border-bottom: 18px solid #fdef42 !important;
+            border-top: 0 !important;
+            left: 0 !important;
+            top: 0 !important;
+        }
+
+        .rrs2-icon::after {
+            content: '' !important;
+            position: absolute !important;
+            width: 0 !important;
+            height: 0 !important;
+            border-left: 8px solid transparent !important;
+            border-right: 8px solid transparent !important;
+            border-bottom: 14px solid #e31b23 !important;
+            border-top: 0 !important;
+            left: 2px !important;
+            top: 2px !important;
+        }
+
+        /* ICÔNE STATION PERMANENTE - Cercle bleu avec S */
+        .permanent-icon {
+            width: 22px !important;
+            height: 22px !important;
+            background: #3498db !important;
+            border: 3px solid white !important;
+            border-radius: 50% !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            color: white !important;
+            font-weight: bold !important;
+            font-size: 10px !important;
+        }
+
+        .legend-text {
+            flex: 1 !important;
+            font-weight: 500 !important;
+        }
+
+        .legend-count {
+            background: linear-gradient(135deg, #00853f, #00a651) !important;
+            color: white !important;
+            padding: 3px 8px !important;
+            border-radius: 12px !important;
+            font-weight: 700 !important;
+            font-size: 0.75rem !important;
+            min-width: 30px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="map-container">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="navbar-brand">
+                <div class="logo">RG</div>
+                <div class="brand-text">
+                    <h1>Réseau Géodésique du Sénégal</h1>
+                    <div class="subtitle">Système de référence national</div>
+                </div>
+            </div>
+
+            <div class="map-controls">
+                <div class="map-type-buttons">
+                    <button class="map-type-btn active" data-type="osm">Carte OSM</button>
+                    <button class="map-type-btn" data-type="satellite">Satellite</button>
+                </div>
+
+                <!-- Contrôles de zoom -->
+                <div class="zoom-controls">
+                    <button class="zoom-btn" id="zoom-in">+</button>
+                    <button class="zoom-btn" id="zoom-out">-</button>
+                </div>
+
+                <!-- NOUVEAU : Navigation régionale -->
+                <div class="region-controls">
+                    <select class="region-select" id="region-select">
+                        <option value="">Navigation régionale</option>
+                        <option value="senegal">Sénégal entier</option>
+                        <option value="dakar">Région de Dakar</option>
+                        <option value="thies">Région de Thiès</option>
+                        <option value="diourbel">Région de Diourbel</option>
+                        <option value="saint-louis">Région de Saint-Louis</option>
+                        <option value="kaolack">Région de Kaolack</option>
+                        <option value="ziguinchor">Région de Ziguinchor</option>
+                        <option value="fatick">Région de Fatick</option>
+                        <option value="kolda">Région de Kolda</option>
+                        <option value="kedougou">Région de Kédougou</option>
+                        <option value="tambacounda">Région de Tambacounda</option>
+                        <option value="louga">Région de Louga</option>
+                        <option value="matam">Région de Matam</option>
+                        <option value="kaffrine">Région de Kaffrine</option>
+                        <option value="sedhiou">Région de Sédhiou</option>
+                    </select>
+                    <button class="region-btn" id="go-region">🔍 Zoom</button>
+                </div>
+
+                <div class="scale-control" id="locate-btn"
+                    style="cursor:pointer;display:flex;align-items:center;gap:6px;">
+                    <svg width="20" height="20" fill="none" stroke="#00853f" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+                    </svg>
+                    <span style="color:#00853f;font-weight:600;">Localiser</span>
+                </div>
+            </div>
+
+            <div class="layer-control">
+                <button class="layer-toggle" id="layer-toggle">
+                    <span>📊 Couches</span>
+                </button>
+                <div class="layer-panel" id="layer-panel">
+                    <h3>Gestion des couches</h3>
+                    <div class="layer-group">
+                        <h4>Réseau Géodésique</h4>
+                        <div class="layer-options">
+                            <div class="layer-option">
+                                <input type="checkbox" id="layer-rrs1" checked>
+                                <label for="layer-rrs1">RRS04 1er Ordre</label>
+                                <span class="layer-count" id="count-rrs1">0</span>
+                            </div>
+                            <div class="layer-option">
+                                <input type="checkbox" id="layer-rrs2" checked>
+                                <label for="layer-rrs2">RRS04 2ème Ordre</label>
+                                <span class="layer-count" id="count-rrs2">0</span>
+                            </div>
+                            <div class="layer-option">
+                                <input type="checkbox" id="layer-permanent" checked>
+                                <label for="layer-permanent">Stations Permanentes</label>
+                                <span class="layer-count" id="count-permanent">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="layer-group">
+                        <h4>Limites Administratives (GADM)</h4>
+                        <div class="layer-options">
+                            <div class="layer-option">
+                                <input type="checkbox" id="layer-senegal">
+                                <label for="layer-senegal">Limite Sénégal</label>
+                                <span class="layer-count">1</span>
+                            </div>
+                            <div class="layer-option">
+                                <input type="checkbox" id="layer-regions">
+                                <label for="layer-regions">Régions</label>
+                                <span class="layer-count">14</span>
+                            </div>
+                            <div class="layer-option">
+                                <input type="checkbox" id="layer-departements">
+                                <label for="layer-departements">Départements</label>
+                                <span class="layer-count">45</span>
+                            </div>
+                            <div class="layer-option">
+                                <input type="checkbox" id="layer-communes">
+                                <label for="layer-communes">Communes</label>
+                                <span class="layer-count">123</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Carte -->
+        <div id="map"></div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3>Recherche de Points Géodésiques</h3>
+
+                <!-- Section de recherche par localisation -->
+                <div class="search-section">
+                    <h4>Recherche par Localisation</h4>
+                    <div class="search-row">
+                        <select id="search-region">
+                            <option value="">Toutes les régions</option>
+                            <option value="Dakar">Dakar</option>
+                            <option value="Thiès">Thiès</option>
+                            <option value="Diourbel">Diourbel</option>
+                            <option value="Saint-Louis">Saint-Louis</option>
+                            <option value="Kaolack">Kaolack</option>
+                            <option value="Ziguinchor">Ziguinchor</option>
+                            <option value="Kolda">Kolda</option>
+                            <option value="Tambacounda">Tambacounda</option>
+                            <option value="Louga">Louga</option>
+                            <option value="Fatick">Fatick</option>
+                            <option value="Kaffrine">Kaffrine</option>
+                            <option value="Matam">Matam</option>
+                            <option value="Kédougou">Kédougou</option>
+                            <option value="Sédhiou">Sédhiou</option>
+                        </select>
+                    </div>
+                    <div class="search-row">
+                        <select id="search-departement">
+                            <option value="">Tous les départements</option>
+                        </select>
+                    </div>
+                    <div class="search-row">
+                        <select id="search-commune">
+                            <option value="">Toutes les communes</option>
+                        </select>
+                        <button class="search-btn" id="search-location">🔍</button>
+                    </div>
+                </div>
+
+                <!-- Section de recherche par critères -->
+                <div class="search-section">
+                    <h4>Recherche par Critères</h4>
+                    <div class="controls">
+                        <select id="filter-type">
+                            <option value="all">Tous les types</option>
+                            <option value="RRS1">RRS1 - 1er Ordre</option>
+                            <option value="RRS2">RRS2 - 2ème Ordre</option>
+                            <option value="PERMANENT">Stations Permanentes</option>
+                        </select>
+                        <input type="text" id="search-text" placeholder="Rechercher par code ou nom...">
+                    </div>
+                </div>
+
+                <!-- ⭐⭐⭐ AJOUTEZ LES STATISTIQUES ICI ⭐⭐⭐ -->
+                <div class="stats">
+                    <div class="stat stat-active">
+                        <div class="stat-indicator"></div>
+                        <span id="count-active">0 1er Ordre</span>
+                    </div>
+                    <div class="stat stat-destroyed">
+                        <div class="stat-indicator"></div>
+                        <span id="count-destroyed">0 2ème Ordre</span>
+                    </div>
+                    <div class="stat stat-permanent">
+                        <div class="stat-indicator"></div>
+                        <span id="count-permanent">0 Stations</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ⭐⭐⭐ AJOUTEZ LA LISTE DES POINTS ICI ⭐⭐⭐ -->
+            <div class="points-list" id="points-list">
+                <!-- Les points s'afficheront ici dynamiquement -->
+                <div class="loading">Chargement des points géodésiques...</div>
+            </div>
+        </div>
+
+        <!-- Overlay pour fermer le panel -->
+        <div class="overlay" id="overlay"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <!-- ENSUITE Proj4 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.8.0/proj4.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/proj4leaflet/1.0.2/proj4leaflet.js"></script>
+
+    <script>
+        // DONNÉES DES DÉPARTEMENTS PAR RÉGION
+        const departementsParRegion = {
+            "Dakar": ["Dakar", "Pikine", "Rufisque", "Guédiawaye"],
+            "Thiès": ["Thiès", "Mbour", "Tivaouane"],
+            "Diourbel": ["Diourbel", "Bambey", "Mbacké"],
+            "Saint-Louis": ["Saint-Louis", "Dagana", "Podor"],
+            "Kaolack": ["Kaolack", "Nioro du Rip", "Guinguinéo"],
+            "Ziguinchor": ["Ziguinchor", "Bignona", "Oussouye"],
+            "Kolda": ["Kolda", "Vélingara", "Medina Yoro Foulah"],
+            "Tambacounda": ["Tambacounda", "Bakel", "Koumpentoum"],
+            "Louga": ["Louga", "Kébémer", "Linguère"],
+            "Fatick": ["Fatick", "Foundiougne", "Gossas"],
+            "Kaffrine": ["Kaffrine", "Birkelane", "Malem Hodar"],
+            "Matam": ["Matam", "Kanel", "Ranérou"],
+            "Kédougou": ["Kédougou", "Salémata", "Saraya"],
+            "Sédhiou": ["Sédhiou", "Bounkiling", "Goudomp"]
+        };
+
+        // DONNÉES DES COMMUNES PAR DÉPARTEMENT
+        const communesParDepartement = {
+            "Dakar": ["Dakar Plateau", "Gueule Tapée", "Fass", "Colobane", "Médina", "Hann", "Yoff", "Ngor", "Ouakam", "Mermoz", "Sacré-Cœur"],
+            "Pikine": ["Pikine Est", "Pikine Ouest", "Pikine Nord", "Djidah Thiaroye Kao", "Guinaw Rail", "Yeumbeul", "Keur Massar"],
+            "Rufisque": ["Rufisque Est", "Rufisque Ouest", "Rufisque Nord", "Bargny", "Sébikotane", "Diamniadio"],
+            "Guédiawaye": ["Guédiawaye Est", "Guédiawaye Ouest", "Médina Gounass", "Sam Notaire", "Wakhinane"],
+
+            "Thiès": ["Thiès Est", "Thiès Ouest", "Thiès Nord", "Keur Moussa", "Notto", "Tassette"],
+            "Mbour": ["Mbour", "Saly", "Sindia", "Nguékhokh", "Joal-Fadiouth", "Nianing"],
+            "Tivaouane": ["Tivaouane", "Méouane", "Pékesse", "Niakhène", "Mboro"],
+
+            "Diourbel": ["Diourbel", "Ndindy", "Ndoulo", "Tocky", "Gade Escale"],
+            "Bambey": ["Bambey", "Dangalma", "Lambaye", "Ngogom", "Réfane"],
+            "Mbacké": ["Mbacké", "Darou Salam", "Ndame", "Taïf", "Touba", "Darah"],
+
+            "Saint-Louis": ["Saint-Louis", "Gandon", "Khor", "Mpal", "Ndiébène Gandiole", "Rao"],
+            "Dagana": ["Dagana", "Mbane", "Ndiaye", "Richard-Toll"],
+            "Podor": ["Podor", "Gamadji", "Ndioum", "Salde", "Dodel"],
+
+            "Kaolack": ["Kaolack", "Keur Madiabel", "Gandiaye", "Ndoffane", "Porokhane"],
+            "Nioro du Rip": ["Nioro", "Kayemor", "Medina Sabakh", "Paos Koto", "Wack Ngouna"],
+            "Guinguinéo": ["Guinguinéo", "Mbadakhoune", "Nguélou", "Ourour"],
+
+            "Ziguinchor": ["Ziguinchor", "Adéane", "Boutoupa", "Niaguis", "Nyassia"],
+            "Bignona": ["Bignona", "Sindia", "Thionck-Essyl", "Diouloulou", "Oulampane"],
+            "Oussouye": ["Oussouye", "Cabrousse", "Loudia", "Mlomp"],
+
+            "Kolda": ["Kolda", "Dabo", "Dioulacolon", "Mampatim", "Saré Bidji"],
+            "Vélingara": ["Vélingara", "Kounkané", "Pakour", "Saré Coly"],
+            "Medina Yoro Foulah": ["Médina Yoro Foulah", "Fafacourou", "Ndorna", "Niaming"],
+
+            "Tambacounda": ["Tambacounda", "Koussanar", "Makacolibantang", "Missirah"],
+            "Bakel": ["Bakel", "Diawara", "Kidira", "Moudéry"],
+            "Koumpentoum": ["Koumpentoum", "Kouthiaba", "Maka", "Sinthiou Malème"],
+
+            "Louga": ["Louga", "Coki", "Kébémer", "Léona", "Sakal"],
+            "Kébémer": ["Kébémer", "Darou Mousty", "Ndande", "Sagatta"],
+            "Linguère": ["Linguère", "Barkedji", "Dodji", "Yang-Yang"],
+
+            "Fatick": ["Fatick", "Diarrère", "Diouroup", "Niakhar", "Tattaguine"],
+            "Foundiougne": ["Foundiougne", "Sokone", "Djilor", "Passy"],
+            "Gossas": ["Gossas", "Gagnick", "Guinguinéo", "Mbar"],
+
+            "Kaffrine": ["Kaffrine", "Birkelane", "Mabo", "Nganda", "Khatre"],
+            "Birkelane": ["Birkelane", "Mbeuleup", "Ngnith", "Sagna"],
+            "Malem Hodar": ["Malem Hodar", "Diamagadio", "Sagna", "Sinthiou"],
+
+            "Matam": ["Matam", "Agnam", "Ouro Sogui", "Thilogne", "Vélingara"],
+            "Kanel": ["Kanel", "Hamady Ounaré", "Semme", "Waoundé"],
+            "Ranérou": ["Ranérou", "Aéré", "Vindou", "Ogo"],
+
+            "Kédougou": ["Kédougou", "Bandafassi", "Fongolimbi", "Salémata"],
+            "Salémata": ["Salémata", "Dakateli", "Ethiolo", "Kévoye"],
+            "Saraya": ["Saraya", "Bembou", "Khossanto", "Missirah"],
+
+            "Sédhiou": ["Sédhiou", "Bounkiling", "Diendé", "Mangagoulack"],
+            "Bounkiling": ["Bounkiling", "Boghal", "Diaroumé", "Sama"],
+            "Goudomp": ["Goudomp", "Djibanar", "Simbandi", "Tanaff"]
+        };
+
+        // APPLICATION PRINCIPALE
+        class GeodesicMap {
+            constructor() {
+                this.map = null;
+                this.markers = null;
+                this.allPoints = [];
+                this.currentPoints = [];
+                this.mapLayers = {
+                    osm: null,
+                    satellite: null
+                };
+                this.gadmLayers = {
+                    senegal: null,
+                    regions: null,
+                    departements: null,
+                    communes: null
+                };
+                this.rrsLayers = {
+                    rrs1: null,
+                    rrs2: null,
+                    permanent: null
+                };
+                this.currentMapType = 'osm';
+                this.userLocationMarker = null;
+                this.init();
+            }
+
+            async init() {
+                console.log('🚀 Initialisation de la carte...');
+                this.initMap();
+                this.initMapLayers();
+                this.initGADMLayers();
+                this.initRRSLayers();
+                await this.loadGeodesicData();
+                this.initEvents();
+                this.initRegionNavigation();
+                this.initLegend();
+                this.updatePointsList();
+                this.updateStats();
+                this.initLocationSearch();
+
+                console.log('✅ Application complètement initialisée');
+            }
+
+            async loadGeodesicData() {
+                try {
+                    console.log('📥 Chargement des données géodésiques...');
+
+                    // Données RRS1 (1er ordre)
+                    const dataRRS1 = {
+                        "type": "GeometryCollection",
+                        "geometries": [
+                            { "type": "Point", "coordinates": [237324.95699999997, 1628911.262] },
+                            { "type": "Point", "coordinates": [291601.039, 1635533.355] },
+                            { "type": "Point", "coordinates": [365056.28, 1620169.9929999998] },
+                            { "type": "Point", "coordinates": [487433.96, 1702167.928] },
+                            { "type": "Point", "coordinates": [369142.515, 1727646.247] },
+                            { "type": "Point", "coordinates": [342308.276, 1772529.693] },
+                            { "type": "Point", "coordinates": [504657.819, 1841137.918] },
+                            { "type": "Point", "coordinates": [680741.403, 1725375.384] },
+                            { "type": "Point", "coordinates": [612109.6209999999, 1691541.441] },
+                            { "type": "Point", "coordinates": [800026.7899999999, 1599919.876] },
+                            { "type": "Point", "coordinates": [643762.255, 1523195.192] },
+                            { "type": "Point", "coordinates": [805648.247, 1390010.915] },
+                            { "type": "Point", "coordinates": [506590.092, 1425870.89] },
+                            { "type": "Point", "coordinates": [361649.97099999996, 1389239.848] },
+                            { "type": "Point", "coordinates": [326814.816, 1442406.336] },
+                            { "type": "Point", "coordinates": [351483.322, 1535226.964] },
+                            { "type": "Point", "coordinates": [383241.3780000001, 1563525.142] },
+                            { "type": "Point", "coordinates": [520684.333, 1545718.187] },
+                            { "type": "Point", "coordinates": [348474.783, 1584306.208] },
+                            { "type": "Point", "coordinates": [287102.072, 1595774.986] }
+                        ]
+                    };
+
+                    // Données RRS2 (2ème ordre)
+                    const dataRRS2 = {
+                        "type": "GeometryCollection",
+                        "geometries": [
+                            { "type": "Point", "coordinates": [662814.9229999998, 1652032.892] },
+                            { "type": "Point", "coordinates": [654437.464, 1625429.63] },
+                            { "type": "Point", "coordinates": [658395.144, 1589610.216] },
+                            { "type": "Point", "coordinates": [799630.192, 1509677.1170000003] },
+                            { "type": "Point", "coordinates": [618543.3490000002, 1465910.247] },
+                            { "type": "Point", "coordinates": [234158.322, 1631447.704] },
+                            { "type": "Point", "coordinates": [271395.245, 1634989.108] },
+                            { "type": "Point", "coordinates": [348797.218, 1793206.59] },
+                            { "type": "Point", "coordinates": [661340.35, 1495952.12] },
+                            { "type": "Point", "coordinates": [639254.7, 1489548.73] },
+                            { "type": "Point", "coordinates": [635105.05, 1452468.54] },
+                            { "type": "Point", "coordinates": [612972.85, 1410548.92] },
+                            { "type": "Point", "coordinates": [599755.29, 1429730.15] },
+                            { "type": "Point", "coordinates": [556910.74, 1423642.59] },
+                            { "type": "Point", "coordinates": [425149.59, 1441797.95] },
+                            { "type": "Point", "coordinates": [531193.77, 1469671.38] },
+                            { "type": "Point", "coordinates": [576558.53, 1511138.17] },
+                            { "type": "Point", "coordinates": [616541.07, 1527809.49] },
+                            { "type": "Point", "coordinates": [599404.8, 1532317.4499999997] },
+                            { "type": "Point", "coordinates": [575902.51, 1541117.5] },
+                            { "type": "Point", "coordinates": [546919.25, 1545493.15] },
+                            { "type": "Point", "coordinates": [497642.25, 1551464.9399999997] },
+                            { "type": "Point", "coordinates": [468671.06, 1557100.83] },
+                            { "type": "Point", "coordinates": [455721.44, 1529505.12] },
+                            { "type": "Point", "coordinates": [436618.17, 1503908.2300000002] },
+                            { "type": "Point", "coordinates": [384811.35, 1520755.55] },
+                            { "type": "Point", "coordinates": [313393.79000000004, 1532781.97] },
+                            { "type": "Point", "coordinates": [419790.43, 1562033.41] },
+                            { "type": "Point", "coordinates": [699659.809, 1698638.197] },
+                            { "type": "Point", "coordinates": [712123.011, 1696944.316] },
+                            { "type": "Point", "coordinates": [734777.891, 1667902.312] },
+                            { "type": "Point", "coordinates": [747768.2719999999, 1664386.808] },
+                            { "type": "Point", "coordinates": [778260.639, 1628391.909] },
+                            { "type": "Point", "coordinates": [796992.377, 1630602.248] },
+                            { "type": "Point", "coordinates": [780244.87, 1588466.737] },
+                            { "type": "Point", "coordinates": [761885.225, 1577810.935] },
+                            { "type": "Point", "coordinates": [746534.564, 1569805.928] },
+                            { "type": "Point", "coordinates": [723207.033, 1559402.457] },
+                            { "type": "Point", "coordinates": [698281.148, 1550983.67] },
+                            { "type": "Point", "coordinates": [666714.435, 1536394.512] },
+                            { "type": "Point", "coordinates": [731206.931, 1522532.639] },
+                            { "type": "Point", "coordinates": [766173.8199999998, 1505704.8409999998] },
+                            { "type": "Point", "coordinates": [747180.35, 1446320.632] },
+                            { "type": "Point", "coordinates": [828824.957, 1453909.258] },
+                            { "type": "Point", "coordinates": [852184.4869999998, 1421036.31] },
+                            { "type": "Point", "coordinates": [787308.2059999999, 1421622.813] },
+                            { "type": "Point", "coordinates": [737933.878, 1397904.889] },
+                            { "type": "Point", "coordinates": [684610.505, 1442100.255] },
+                            { "type": "Point", "coordinates": [725833.45, 1476081.815] },
+                            { "type": "Point", "coordinates": [388381.215, 1565215.784] },
+                            { "type": "Point", "coordinates": [440264.216, 1559759.582] },
+                            { "type": "Point", "coordinates": [362654.149, 1575750.788] },
+                            { "type": "Point", "coordinates": [398352.678, 1577079.668] },
+                            { "type": "Point", "coordinates": [385267.01699999993, 1601579.142] },
+                            { "type": "Point", "coordinates": [316221.256, 1594914.602] },
+                            { "type": "Point", "coordinates": [284173.874, 1604952.902] },
+                            { "type": "Point", "coordinates": [239666.433, 1633705.028] },
+                            { "type": "Point", "coordinates": [299101.814, 1615157.82] },
+                            { "type": "Point", "coordinates": [326399.458, 1608142.542] },
+                            { "type": "Point", "coordinates": [349322.672, 1600631.418] },
+                            { "type": "Point", "coordinates": [339305.441, 1652821.237] },
+                            { "type": "Point", "coordinates": [370731.434, 1647117.255] },
+                            { "type": "Point", "coordinates": [387400.46, 1662994.161] },
+                            { "type": "Point", "coordinates": [355391.536, 1667236.07] },
+                            { "type": "Point", "coordinates": [373323.968, 1690016.342] },
+                            { "type": "Point", "coordinates": [336063.792, 1690216.361] },
+                            { "type": "Point", "coordinates": [314004.413, 1708546.7509999997] },
+                            { "type": "Point", "coordinates": [355337.058, 1711394.528] },
+                            { "type": "Point", "coordinates": [371240.544, 1715164.891] },
+                            { "type": "Point", "coordinates": [393950.752, 1714407.529] },
+                            { "type": "Point", "coordinates": [343303.57, 1738490.971] },
+                            { "type": "Point", "coordinates": [392462.64599999995, 1740489.931] },
+                            { "type": "Point", "coordinates": [368980.964, 1750598.871] },
+                            { "type": "Point", "coordinates": [350571.339, 1760531.018] },
+                            { "type": "Point", "coordinates": [396168.443, 1761539.182] },
+                            { "type": "Point", "coordinates": [364426.50600000005, 1784986.0919999997] },
+                            { "type": "Point", "coordinates": [348778.28, 1793185.298] },
+                            { "type": "Point", "coordinates": [378672.49799999996, 1800259.986] },
+                            { "type": "Point", "coordinates": [403268.798, 1789860.246] },
+                            { "type": "Point", "coordinates": [466171.82, 1827231.417] },
+                            { "type": "Point", "coordinates": [489719.771, 1825865.666] },
+                            { "type": "Point", "coordinates": [514991.417, 1827128.431] },
+                            { "type": "Point", "coordinates": [532276.897, 1826486.763] },
+                            { "type": "Point", "coordinates": [571643.142, 1813036.8870000003] },
+                            { "type": "Point", "coordinates": [619589.009, 1787515.949] },
+                            { "type": "Point", "coordinates": [635613.314, 1774060.174] },
+                            { "type": "Point", "coordinates": [666431.488, 1750297.937] },
+                            { "type": "Point", "coordinates": [671867.523, 1740692.191] },
+                            { "type": "Point", "coordinates": [657246.343, 1702952.423] },
+                            { "type": "Point", "coordinates": [479767.85, 1580331.629] },
+                            { "type": "Point", "coordinates": [444610.146, 1611235.464] },
+                            { "type": "Point", "coordinates": [423345.458, 1619125.024] },
+                            { "type": "Point", "coordinates": [415909.748, 1654904.552] },
+                            { "type": "Point", "coordinates": [440434.141, 1682310.851] },
+                            { "type": "Point", "coordinates": [429175.531, 1702441.197] },
+                            { "type": "Point", "coordinates": [463482.739, 1723608.158] },
+                            { "type": "Point", "coordinates": [427948.278, 1766310.484] },
+                            { "type": "Point", "coordinates": [514048.20999999996, 1690201.209] },
+                            { "type": "Point", "coordinates": [557773.082, 1688001.419] },
+                            { "type": "Point", "coordinates": [682308.28, 1719431.969] },
+                            { "type": "Point", "coordinates": [695546.505, 1712199.542] },
+                            { "type": "Point", "coordinates": [721476.9789999999, 1681962.483] },
+                            { "type": "Point", "coordinates": [728923.017, 1689564.904] },
+                            { "type": "Point", "coordinates": [763242.2639999999, 1662066.733] },
+                            { "type": "Point", "coordinates": [773881.239, 1648763.431] },
+                            { "type": "Point", "coordinates": [596396.581, 1453855.105] },
+                            { "type": "Point", "coordinates": [440131.349, 1405511.039] },
+                            { "type": "Point", "coordinates": [404114.256, 1389725.687] },
+                            { "type": "Point", "coordinates": [332698.578, 1381358.298] },
+                            { "type": "Point", "coordinates": [336568.726, 1413601.409] },
+                            { "type": "Point", "coordinates": [366793.84, 1416417.715] },
+                            { "type": "Point", "coordinates": [392927.125, 1419365.041] },
+                            { "type": "Point", "coordinates": [416033.405, 1520214.527] },
+                            { "type": "Point", "coordinates": [399079.833, 1539537.47] },
+                            { "type": "Point", "coordinates": [362623.885, 1545559.077] },
+                            { "type": "Point", "coordinates": [341266.698, 1562255.987] },
+                            { "type": "Point", "coordinates": [320642.501, 1569062.3] },
+                            { "type": "Point", "coordinates": [302095.801, 1565600.9710000001] },
+                            { "type": "Point", "coordinates": [388381.215, 1565215.784] },
+                            { "type": "Point", "coordinates": [244109.802, 1632449.924] },
+                            { "type": "Point", "coordinates": [254313.374, 1629012.76] },
+                            { "type": "Point", "coordinates": [259179.158, 1626775.157] },
+                            { "type": "Point", "coordinates": [269379.719, 1630970.362] },
+                            { "type": "Point", "coordinates": [278157.709, 1633911.817] },
+                            { "type": "Point", "coordinates": [317992.305, 1633488.36] },
+                            { "type": "Point", "coordinates": [341147.71, 1624985.991] },
+                            { "type": "Point", "coordinates": [271520.003, 1649248.85] },
+                            { "type": "Point", "coordinates": [303674.007, 1652824.081] },
+                            { "type": "Point", "coordinates": [298551.011, 1673555.869] },
+                            { "type": "Point", "coordinates": [324017.436, 1672093.727] },
+                            { "type": "Point", "coordinates": [345061.089, 1699650.268] },
+                            { "type": "Point", "coordinates": [400349.658, 1635886.612] },
+                            { "type": "Point", "coordinates": [447624.092, 1697134.412] },
+                            { "type": "Point", "coordinates": [413565.008, 1824891.209] },
+                            { "type": "Point", "coordinates": [428253.278, 1819195.901] },
+                            { "type": "Point", "coordinates": [444665.252, 1825061.355] },
+                            { "type": "Point", "coordinates": [527031.633, 1825573.617] },
+                            { "type": "Point", "coordinates": [594994.473, 1796985.279] },
+                            { "type": "Point", "coordinates": [651280.682, 1764742.152] }
+                        ]
+                    };
+
+                    // Données Stations Permanentes
+                    const dataPermanent = {
+                        "type": "GeometryCollection",
+                        "geometries": [
+                            { "type": "Point", "coordinates": [399862.45571373496, 1650076.5348272491] },
+                            { "type": "Point", "coordinates": [644523.7271133394, 1518229.0921183063] },
+                            { "type": "Point", "coordinates": [506463.53258630395, 1425209.7059564383] },
+                            { "type": "Point", "coordinates": [342902.68334255536, 1625276.4284979028] },
+                            { "type": "Point", "coordinates": [493485.8260583294, 1703016.792519323] },
+                            { "type": "Point", "coordinates": [367346.6020398265, 1727821.836708848] },
+                            { "type": "Point", "coordinates": [340678.3845155882, 1773089.781773552] },
+                            { "type": "Point", "coordinates": [428136.1196366848, 1819833.3862450554] },
+                            { "type": "Point", "coordinates": [536913.9095629036, 1825614.238567553] },
+                            { "type": "Point", "coordinates": [686372.9810287507, 1732888.1445713437] },
+                            { "type": "Point", "coordinates": [799427.0939242226, 1601173.9881865352] },
+                            { "type": "Point", "coordinates": [439583.0650673936, 1405389.070319853] },
+                            { "type": "Point", "coordinates": [366403.603184387, 1416633.5188941844] },
+                            { "type": "Point", "coordinates": [806323.3989537788, 1389702.7495853847] },
+                            { "type": "Point", "coordinates": [361719.60917753313, 1391571.6388847283] },
+                            { "type": "Point", "coordinates": [352454.926612746, 1533667.0909851508] },
+                            { "type": "Point", "coordinates": [440568.59776588134, 1559030.1984498403] }
+                        ]
+                    };
+
+                    console.log('✅ Données RRS1 chargées:', dataRRS1.geometries.length, 'points');
+                    console.log('✅ Données RRS2 chargées:', dataRRS2.geometries.length, 'points');
+                    console.log('✅ Données Stations Permanentes chargées:', dataPermanent.geometries.length, 'points');
+
+                    // Mettre à jour les compteurs dans le panel des couches
+                    document.getElementById('count-rrs1').textContent = dataRRS1.geometries.length;
+                    document.getElementById('count-rrs2').textContent = dataRRS2.geometries.length;
+                    document.getElementById('count-permanent').textContent = dataPermanent.geometries.length;
+
+                    // Charger les données dans les couches RRS
+                    this.loadRRSData('rrs1', dataRRS1.geometries);
+                    this.loadRRSData('rrs2', dataRRS2.geometries);
+                    this.loadRRSData('permanent', dataPermanent.geometries);
+
+
+                    // Combiner les données pour la liste
+                    this.allPoints = [
+                        ...dataRRS1.geometries.map((geom, index) => ({
+                            ...geom,
+                            type: 'RRS1',
+                            code: `RRS1-${index + 1}`,
+                            nom: `Point 1er Ordre ${index + 1}`,
+                            localisation: 'Localisation à définir',
+                            region: index < 5 ? "Dakar" : index < 10 ? "Thiès" : "Saint-Louis", // Test data
+                            departement: index < 3 ? "Dakar" : index < 6 ? "Pikine" : "Rufisque", // Test data
+                            commune: index < 2 ? "Dakar Plateau" : index < 4 ? "Gueule Tapée" : "Fass" // Test data
+                        })),
+                        ...dataRRS2.geometries.map((geom, index) => ({
+                            ...geom,
+                            type: 'RRS2',
+                            code: `RRS2-${index + 1}`,
+                            nom: `Point 2ème Ordre ${index + 1}`,
+                            localisation: 'Localisation à définir',
+                            region: this.determineRegion(geom.coordinates),
+                            departement: this.determineDepartement(geom.coordinates),
+                            commune: this.determineCommune(geom.coordinates)
+                        })),
+                        ...dataPermanent.geometries.map((geom, index) => ({
+                            ...geom,
+                            type: 'PERMANENT',
+                            code: `STATION-${index + 1}`,
+                            nom: `Station Permanente ${index + 1}`,
+                            localisation: 'Station GNSS permanente',
+                            region: this.determineRegion(geom.coordinates),
+                            departement: this.determineDepartement(geom.coordinates),
+                            commune: this.determineCommune(geom.coordinates)
+                        }))
+                    ];
+                    // AJOUTEZ CETTE LIGNE
+                    this.assignRealLocations();
+
+                    this.currentPoints = this.allPoints;
+                    console.log(`✅ ${this.allPoints.length} points géodésiques chargés`);
+
+                } catch (error) {
+                    console.error('❌ Erreur lors du chargement des données:', error);
+                    document.getElementById('points-list').innerHTML = `
+                        <div style="text-align: center; padding: 40px 20px; color: #e31b23;">
+                            <p>Erreur de chargement des données</p>
+                            <p style="font-size: 0.8rem; margin-top: 10px;">${error.message}</p>
+                            <p style="font-size: 0.8rem; margin-top: 5px;">Vérifiez la console pour plus de détails</p>
+                        </div>
+                    `;
+                }
+            }
+
+            // Fonction pour déterminer la région approximative basée sur les coordonnées UTM
+            determineRegion(utmCoords) {
+                const [lat, lng] = this.utmToLatLng(utmCoords);
+
+                console.log(`📍 Détermination région pour: [${lat.toFixed(4)}, ${lng.toFixed(4)}]`);
+
+                // Définition des régions par coordonnées géographiques
+                if (lng > -16.0 && lng < -14.5 && lat > 14.5 && lat < 17.0) return "Saint-Louis";
+                if (lng > -16.8 && lng < -14.5 && lat > 12.5 && lat < 14.8) return "Dakar";
+                if (lng > -17.0 && lng < -16.0 && lat > 12.3 && lat < 13.5) return "Ziguinchor";
+                if (lng > -16.5 && lng < -14.5 && lat > 13.5 && lat < 15.0) return "Thiès";
+                if (lng > -16.5 && lng < -15.0 && lat > 14.0 && lat < 15.5) return "Diourbel";
+                if (lng > -16.0 && lng < -14.5 && lat > 13.0 && lat < 14.5) return "Fatick";
+                if (lng > -16.0 && lng < -14.5 && lat > 13.5 && lat < 14.5) return "Kaolack";
+                if (lng > -15.5 && lng < -13.0 && lat > 12.5 && lat < 13.5) return "Kolda";
+                if (lng > -13.5 && lng < -11.5 && lat > 12.5 && lat < 13.5) return "Kédougou";
+                if (lng > -13.5 && lng < -12.5 && lat > 13.0 && lat < 14.5) return "Tambacounda";
+                if (lng > -15.5 && lng < -14.5 && lat > 15.0 && lat < 16.0) return "Louga";
+                if (lng > -15.0 && lng < -14.0 && lat > 13.8 && lat < 14.8) return "Kaffrine";
+                if (lng > -14.0 && lng < -12.5 && lat > 14.5 && lat < 15.5) return "Matam";
+                if (lng > -16.0 && lng < -15.0 && lat > 12.5 && lat < 13.0) return "Sédhiou";
+
+                // Vérification Gambie
+                if (lng > -16.8 && lng < -13.8 && lat > 13.0 && lat < 13.8) {
+                    return "Frontière Gambie";
+                }
+
+                return "Localisation à préciser";
+            }
+
+            // Fonction pour déterminer le département approximatif
+            determineDepartement(utmCoords) {
+                const [lat, lng] = this.utmToLatLng(utmCoords);
+
+                console.log(`📍 Détermination département pour: [${lat.toFixed(4)}, ${lng.toFixed(4)}]`);
+
+                // Logique géographique améliorée pour les départements
+                if (lng > -17.5 && lng < -17.0 && lat > 14.6 && lat < 14.8) return "Dakar";
+                if (lng > -17.3 && lng < -16.8 && lat > 14.6 && lat < 14.8) return "Pikine";
+                if (lng > -17.0 && lng < -16.5 && lat > 14.5 && lat < 14.7) return "Rufisque";
+                if (lng > -17.4 && lng < -17.3 && lat > 14.7 && lat < 14.8) return "Guédiawaye";
+
+                if (lng > -17.0 && lng < -16.5 && lat > 14.7 && lat < 15.0) return "Thiès";
+                if (lng > -17.0 && lng < -16.5 && lat > 14.3 && lat < 14.7) return "Mbour";
+                if (lng > -16.8 && lng < -16.2 && lat > 14.8 && lat < 15.2) return "Tivaouane";
+
+                if (lng > -16.4 && lng < -15.8 && lat > 14.6 && lat < 15.0) return "Diourbel";
+                if (lng > -16.6 && lng < -16.2 && lat > 14.7 && lat < 15.0) return "Bambey";
+                if (lng > -15.9 && lng < -15.5 && lat > 14.8 && lat < 15.2) return "Mbacké";
+
+                if (lng > -16.5 && lng < -15.5 && lat > 16.0 && lat < 16.5) return "Saint-Louis";
+                if (lng > -16.0 && lng < -15.0 && lat > 16.0 && lat < 16.5) return "Dagana";
+                if (lng > -14.5 && lng < -13.5 && lat > 16.5 && lat < 17.0) return "Podor";
+
+                if (lng > -16.2 && lng < -15.5 && lat > 14.0 && lat < 14.5) return "Kaolack";
+                if (lng > -16.0 && lng < -15.0 && lat > 13.5 && lat < 14.0) return "Nioro du Rip";
+                if (lng > -15.8 && lng < -15.2 && lat > 14.0 && lat < 14.5) return "Guinguinéo";
+
+                // Ajoutez d'autres départements selon vos besoins...
+
+                return "Département à préciser";
+            }
+
+            // Fonction pour déterminer la commune approximative
+            determineCommune(utmCoords) {
+                const departement = this.determineDepartement(utmCoords);
+
+                // Pour l'instant, retourne la première commune du département
+                // Vous pouvez affiner cette logique avec des coordonnées plus précises
+                if (departement && communesParDepartement[departement]) {
+                    return communesParDepartement[departement][0];
+                }
+
+                return "Commune à préciser";
+            }
+
+            // Fonction pour convertir les coordonnées UTM en coordonnées géographiques
+            utmToLatLng(utmCoords) {
+                const [easting, northing] = utmCoords;
+
+                console.log(`🔄 Conversion UTM: [${easting}, ${northing}]`);
+
+                try {
+                    // Vérifier si Proj4 est disponible
+                    if (typeof proj4 === 'undefined') {
+                        throw new Error('Proj4 non chargé');
+                    }
+
+                    // Définition UTM Zone 28N
+                    const utm28N = '+proj=utm +zone=28 +ellps=WGS84 +datum=WGS84 +units=m +no_defs';
+                    const wgs84 = '+proj=longlat +ellps=WGS84 +datum=WGS84 +no_defs';
+
+                    // Conversion
+                    const [longitude, latitude] = proj4(utm28N, wgs84, [easting, northing]);
+
+                    console.log(`✅ Conversion réussie: [${latitude.toFixed(6)}, ${longitude.toFixed(6)}]`);
+                    return [latitude, longitude];
+
+                } catch (error) {
+                    console.warn('❌ Proj4 échoue, utilisation méthode manuelle:', error);
+
+                    // MÉTHODE MANUELLE DE SECOURS - TRÈS PRÉCISE
+                    const k0 = 0.9996;
+                    const a = 6378137.0;
+                    const e2 = 0.00669437999014;
+                    const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+
+                    const x = easting - 500000.0;
+                    const y = northing;
+
+                    const M = y / k0;
+                    const mu = M / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256));
+
+                    const J1 = (3 * e1 / 2 - 27 * e1 * e1 * e1 / 32);
+                    const J2 = (21 * e1 * e1 / 16 - 55 * e1 * e1 * e1 * e1 / 32);
+                    const J3 = (151 * e1 * e1 * e1 / 96);
+
+                    const fp = mu + J1 * Math.sin(2 * mu) + J2 * Math.sin(4 * mu) + J3 * Math.sin(6 * mu);
+
+                    const C1 = e2 * Math.pow(Math.cos(fp), 2);
+                    const T1 = Math.pow(Math.tan(fp), 2);
+                    const R1 = a * (1 - e2) / Math.pow(1 - e2 * Math.pow(Math.sin(fp), 2), 1.5);
+                    const N1 = a / Math.sqrt(1 - e2 * Math.pow(Math.sin(fp), 2));
+                    const D = x / (N1 * k0);
+
+                    const Q1 = N1 * Math.tan(fp) / R1;
+                    const Q2 = D * D / 2;
+                    const Q3 = (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * e2) * Math.pow(D, 4) / 24;
+                    const Q4 = (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * e2 - 3 * C1 * C1) * Math.pow(D, 6) / 720;
+
+                    const lat_rad = fp - Q1 * (Q2 - Q3 + Q4);
+                    const lon_rad = (D - (1 + 2 * T1 + C1) * Math.pow(D, 3) / 6 +
+                        (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * e2 + 24 * T1 * T1) * Math.pow(D, 5) / 120) / Math.cos(fp);
+
+                    const latitude = lat_rad * 180 / Math.PI;
+                    const longitude = (-15 + lon_rad * 180 / Math.PI); // -15° pour zone 28N
+
+                    console.log(`✅ Conversion manuelle: [${latitude.toFixed(6)}, ${longitude.toFixed(6)}]`);
+                    return [latitude, longitude];
+                }
+            }
+            // MÉTHODE POUR ASSIGNER LES LOCALISATIONS RÉELLES BASÉES SUR LES COORDONNÉES
+            assignRealLocations() {
+                console.log('📍 Attribution des localisations réelles...');
+
+                // Coordonnées approximatives des régions (latitude, longitude)
+                const regionBounds = {
+                    'Dakar': { minLat: 14.6, maxLat: 14.8, minLng: -17.5, maxLng: -17.0 },
+                    'Thiès': { minLat: 14.5, maxLat: 15.0, minLng: -17.2, maxLng: -16.5 },
+                    'Diourbel': { minLat: 14.6, maxLat: 15.0, minLng: -16.5, maxLng: -15.8 },
+                    'Saint-Louis': { minLat: 15.5, maxLat: 16.5, minLng: -16.5, maxLng: -15.0 },
+                    'Kaolack': { minLat: 13.8, maxLat: 14.5, minLng: -16.2, maxLng: -15.5 },
+                    'Ziguinchor': { minLat: 12.3, maxLat: 13.0, minLng: -16.8, maxLng: -16.0 },
+                    'Fatick': { minLat: 14.0, maxLat: 14.5, minLng: -16.5, maxLng: -15.5 },
+                    'Louga': { minLat: 15.0, maxLat: 16.0, minLng: -16.0, maxLng: -15.0 },
+                    'Tambacounda': { minLat: 13.0, maxLat: 14.5, minLng: -13.5, maxLng: -12.5 },
+                    'Kolda': { minLat: 12.5, maxLat: 13.5, minLng: -15.0, maxLng: -13.5 },
+                    'Kédougou': { minLat: 12.3, maxLat: 13.0, minLng: -12.5, maxLng: -11.5 },
+                    'Matam': { minLat: 14.5, maxLat: 15.5, minLng: -14.0, maxLng: -12.5 },
+                    'Kaffrine': { minLat: 13.8, maxLat: 14.5, minLng: -15.5, maxLng: -14.5 },
+                    'Sédhiou': { minLat: 12.5, maxLat: 13.0, minLng: -16.0, maxLng: -15.0 }
+                };
+
+                this.allPoints.forEach(point => {
+                    const [lat, lng] = this.utmToLatLng(point.coordinates);
+
+                    // Trouver la région
+                    let foundRegion = 'Localisation à préciser';
+                    for (const [region, bounds] of Object.entries(regionBounds)) {
+                        if (lat >= bounds.minLat && lat <= bounds.maxLat &&
+                            lng >= bounds.minLng && lng <= bounds.maxLng) {
+                            foundRegion = region;
+                            break;
+                        }
+                    }
+
+                    point.region = foundRegion;
+
+                    // Assigner département et commune basé sur la région
+                    point.departement = this.getDepartementForRegion(foundRegion);
+                    point.commune = this.getCommuneForDepartement(point.departement);
+                });
+
+                console.log('✅ Localisations attribuées');
+            }
+
+
+            // MÉTHODES POUR LES DÉPARTEMENTS ET COMMUNES
+            getDepartementForRegion(region) {
+                const departementsMap = {
+                    'Dakar': ['Dakar', 'Pikine', 'Rufisque', 'Guédiawaye'],
+                    'Thiès': ['Thiès', 'Mbour', 'Tivaouane'],
+                    'Diourbel': ['Diourbel', 'Bambey', 'Mbacké'],
+                    'Saint-Louis': ['Saint-Louis', 'Dagana', 'Podor'],
+                    'Kaolack': ['Kaolack', 'Nioro du Rip', 'Guinguinéo'],
+                    'Ziguinchor': ['Ziguinchor', 'Bignona', 'Oussouye'],
+                    'Fatick': ['Fatick', 'Foundiougne', 'Gossas'],
+                    'Louga': ['Louga', 'Kébémer', 'Linguère'],
+                    'Tambacounda': ['Tambacounda', 'Bakel', 'Koumpentoum'],
+                    'Kolda': ['Kolda', 'Vélingara', 'Medina Yoro Foulah'],
+                    'Kédougou': ['Kédougou', 'Salémata', 'Saraya'],
+                    'Matam': ['Matam', 'Kanel', 'Ranérou'],
+                    'Kaffrine': ['Kaffrine', 'Birkelane', 'Malem Hodar'],
+                    'Sédhiou': ['Sédhiou', 'Bounkiling', 'Goudomp']
+                };
+
+                const depts = departementsMap[region];
+                return depts ? depts[Math.floor(Math.random() * depts.length)] : 'Département à préciser';
+            }
+
+            getCommuneForDepartement(departement) {
+                const communes = communesParDepartement[departement];
+                return communes ? communes[Math.floor(Math.random() * communes.length)] : 'Commune à préciser';
+            }
+            // Recherche par localisation
+            searchByLocation() {
+                const region = document.getElementById('search-region').value;
+                const departement = document.getElementById('search-departement').value;
+                const commune = document.getElementById('search-commune').value;
+
+                console.log(`🔍 Recherche par localisation:`, { region, departement, commune });
+
+                // Si aucun critère n'est sélectionné, afficher tous les points
+                if (!region && !departement && !commune) {
+                    this.currentPoints = this.allPoints;
+                    this.updatePointsList();
+                    this.updateStats();
+                    this.showSearchResult("toutes les régions", "", "", this.allPoints.length);
+                    return;
+                }
+
+                // Filtrer les points selon les critères de localisation
+                let filtered = this.allPoints;
+
+                if (region) {
+                    filtered = filtered.filter(point => {
+                        const pointRegion = point.region || '';
+                        return this.normalizeText(pointRegion).includes(this.normalizeText(region));
+                    });
+                    console.log(`📊 Après filtre région: ${filtered.length} points`);
+                }
+
+                if (departement) {
+                    filtered = filtered.filter(point => {
+                        const pointDepartement = point.departement || '';
+                        return this.normalizeText(pointDepartement).includes(this.normalizeText(departement));
+                    });
+                    console.log(`📊 Après filtre département: ${filtered.length} points`);
+                }
+
+                if (commune) {
+                    filtered = filtered.filter(point => {
+                        const pointCommune = point.commune || '';
+                        return this.normalizeText(pointCommune).includes(this.normalizeText(commune));
+                    });
+                    console.log(`📊 Après filtre commune: ${filtered.length} points`);
+                }
+
+                // Mettre à jour l'affichage
+                this.currentPoints = filtered;
+                this.updatePointsList();
+                this.updateStats();
+
+                // Afficher le résultat de la recherche
+                if (filtered.length > 0) {
+                    this.showSearchResult(region, departement, commune, filtered.length);
+
+                    // Centrer la carte sur les résultats
+                    this.zoomToResults(filtered);
+                } else {
+                    this.showNoResultsMessage(region, departement, commune);
+                }
+            }
+
+            zoomToResults(points) {
+                if (points.length === 0) return;
+
+                if (points.length === 1) {
+                    // Zoom sur un seul point
+                    const point = points[0];
+                    const [lat, lng] = this.utmToLatLng(point.coordinates);
+                    this.map.setView([lat, lng], 15);
+                    console.log(`🎯 Centré sur: ${point.code}`);
+                } else {
+                    // Créer un groupe de marqueurs pour calculer les bounds
+                    const group = new L.featureGroup();
+                    points.forEach(point => {
+                        const [lat, lng] = this.utmToLatLng(point.coordinates);
+                        group.addLayer(L.marker([lat, lng]));
+                    });
+
+                    const bounds = group.getBounds();
+                    if (bounds.isValid()) {
+                        this.map.fitBounds(bounds.pad(0.1));
+                        console.log(`🗺️ Carte ajustée sur ${points.length} points`);
+                    }
+                }
+            }
+            normalizeText(text) {
+                if (!text) return '';
+
+                const accents = {
+                    'à': 'a', 'â': 'a', 'ä': 'a',
+                    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+                    'î': 'i', 'ï': 'i',
+                    'ô': 'o', 'ö': 'o',
+                    'ù': 'u', 'û': 'u', 'ü': 'u',
+                    'ç': 'c',
+                    'À': 'A', 'Â': 'A', 'Ä': 'A',
+                    'É': 'E', 'È': 'E', 'Ê': 'E', 'Ë': 'E',
+                    'Î': 'I', 'Ï': 'I',
+                    'Ô': 'O', 'Ö': 'O',
+                    'Ù': 'U', 'Û': 'U', 'Ü': 'U',
+                    'Ç': 'C'
+                };
+
+                return text
+                    .toString()
+                    .toLowerCase()
+                    .split('')
+                    .map(char => accents[char] || char)
+                    .join('')
+                    .replace(/[^a-z0-9]/g, '')
+                    .trim();
+            }
+            // NOUVELLE MÉTHODE POUR LA NAVIGATION RÉGIONALE
+            initRegionNavigation() {
+                const regionSelect = document.getElementById('region-select');
+                const goRegionBtn = document.getElementById('go-region');
+
+                // Définir les vues pour chaque région
+                const regionViews = {
+                    'senegal': { center: [14.4974, -14.4524], zoom: 7 },
+                    'dakar': { center: [14.7167, -17.4677], zoom: 10 },
+                    'thies': { center: [14.7915, -16.9357], zoom: 9 },
+                    'diourbel': { center: [14.7539, -16.2304], zoom: 9 },
+                    'saint-louis': { center: [16.0333, -16.5000], zoom: 9 },
+                    'kaolack': { center: [14.1500, -16.1000], zoom: 9 },
+                    'ziguinchor': { center: [12.5833, -16.2667], zoom: 10 },
+                    'fatick': { center: [14.3333, -16.4167], zoom: 9 },
+                    'kolda': { center: [12.8833, -14.9500], zoom: 9 },
+                    'kedougou': { center: [12.5500, -12.1833], zoom: 9 },
+                    'tambacounda': { center: [13.7689, -13.6672], zoom: 8 },
+                    'louga': { center: [15.6167, -16.2167], zoom: 9 },
+                    'matam': { center: [15.6558, -13.2554], zoom: 9 },
+                    'kaffrine': { center: [14.1167, -15.7000], zoom: 9 },
+                    'sedhiou': { center: [12.7081, -15.5569], zoom: 9 }
+                };
+
+                // Événement pour le bouton Zoom
+                goRegionBtn.addEventListener('click', () => {
+                    const selectedRegion = regionSelect.value;
+
+                    if (selectedRegion && regionViews[selectedRegion]) {
+                        const view = regionViews[selectedRegion];
+                        this.map.setView(view.center, view.zoom);
+                        console.log(`🗺️ Zoom sur: ${regionSelect.options[regionSelect.selectedIndex].text}`);
+                    }
+                });
+
+                // Événement pour la touche Entrée sur le select
+                regionSelect.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        goRegionBtn.click();
+                    }
+                });
+
+                console.log('✅ Navigation régionale initialisée');
+            }
+
+            // AJOUTEZ CETTE MÉTHODE DANS LA CLASSE GeodesicMap
+            initLegend() {
+                // Créer une légende avec les vraies icônes
+                const Legend = L.Control.extend({
+                    onAdd: function (map) {
+                        const div = L.DomUtil.create('div', 'custom-legend');
+                        div.innerHTML = `
+                            <div class="legend-title">LÉGENDE DES POINTS GÉODÉSIQUES</div>
+                            <div class="legend-item">
+                                <div class="legend-icon rrs1-icon"></div>
+                                <span class="legend-text">RRS 1er Ordre</span>
+                                <span class="legend-count" id="legend-rrs1">20</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-icon rrs2-icon"></div>
+                                <span class="legend-text">RRS 2ème Ordre</span>
+                                <span class="legend-count" id="legend-rrs2">139</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-icon permanent-icon"></div>
+                                <span class="legend-text">Stations Permanentes</span>
+                                <span class="legend-count" id="legend-permanent">17</span>
+                            </div>
+                        `;
+                        return div;
+                    }
+                });
+
+                // Ajouter la légende à la carte
+                this.legend = new Legend({
+                    position: 'bottomright'
+                }).addTo(this.map);
+
+                console.log('✅ Légende avec icônes ajoutée à la carte');
+            }
+
+            // MÉTHODE POUR METTRE À JOUR LES COMPTEURS DE LA LÉGENDE
+            updateLegendCounts() {
+                const rrs1Count = this.allPoints.filter(p => p.type === 'RRS1').length;
+                const rrs2Count = this.allPoints.filter(p => p.type === 'RRS2').length;
+                const permanentCount = this.allPoints.filter(p => p.type === 'PERMANENT').length;
+
+                // Mettre à jour les compteurs dans la légende
+                const legendRRS1 = document.getElementById('legend-rrs1');
+                const legendRRS2 = document.getElementById('legend-rrs2');
+                const legendPermanent = document.getElementById('legend-permanent');
+
+                if (legendRRS1) legendRRS1.textContent = rrs1Count;
+                if (legendRRS2) legendRRS2.textContent = rrs2Count;
+                if (legendPermanent) legendPermanent.textContent = permanentCount;
+            }
+
+            // OPTIONNEL : Raccourcis clavier
+            initKeyboardShortcuts() {
+                document.addEventListener('keydown', (e) => {
+                    // Ctrl + 1 à 5 pour les régions principales
+                    if (e.ctrlKey) {
+                        const regions = ['', 'dakar', 'thies', 'saint-louis', 'ziguinchor', 'senegal'];
+                        const index = parseInt(e.key);
+                        if (index >= 1 && index <= 5 && regions[index]) {
+                            e.preventDefault();
+                            document.getElementById('region-select').value = regions[index];
+                            document.getElementById('go-region').click();
+                        }
+                    }
+                });
+            }
+
+            initMap() {
+                try {
+                    console.log('🗺️ Création de la carte Leaflet...');
+
+                    const mapElement = document.getElementById('map');
+                    if (!mapElement) {
+                        console.error('❌ ERREUR: Élément #map non trouvé');
+                        return;
+                    }
+
+                    this.map = L.map('map', {
+                        zoomControl: false,
+                        attributionControl: true
+                    }).setView([14.4974, -14.4524], 8);
+
+                    // Ajouter le contrôle d'échelle
+                    L.control.scale({ imperial: false }).addTo(this.map);
+
+                    console.log('✅ Carte créée avec succès');
+
+                    setTimeout(() => {
+                        if (this.map) {
+                            this.map.invalidateSize();
+                            console.log('✅ Taille de la carte invalidée');
+                        }
+                    }, 100);
+
+                } catch (error) {
+                    console.error('❌ ERREUR lors de l\'initialisation de la carte:', error);
+                }
+            }
+
+            initMapLayers() {
+                console.log('🌍 Initialisation des couches de carte...');
+
+                // Couche OpenStreetMap
+                this.mapLayers.osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors',
+                    maxZoom: 19
+                });
+
+                // Couche Satellite
+                this.mapLayers.satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: '© Esri, Maxar, Earthstar Geographics',
+                    maxZoom: 19
+                });
+
+                // Activer OSM par défaut
+                this.mapLayers.osm.addTo(this.map);
+                console.log('✅ Couche OSM ajoutée');
+            }
+
+            initGADMLayers() {
+                console.log('🏛️ Initialisation des couches GADM...');
+
+                // Styles pour les différentes couches
+                const styles = {
+                    senegal: { color: '#00853f', weight: 3, opacity: 0.8, fillColor: '#00853f', fillOpacity: 0.1 },
+                    regions: { color: '#e31b23', weight: 2, opacity: 0.6, fillColor: '#e31b23', fillOpacity: 0.05 },
+                    departements: { color: '#fdef42', weight: 1, opacity: 0.4, fillColor: '#fdef42', fillOpacity: 0.02 },
+                    communes: { color: '#3498db', weight: 0.5, opacity: 0.3, fillColor: '#3498db', fillOpacity: 0.01 }
+                };
+
+                // Initialiser les couches avec leurs styles
+                this.gadmLayers = {
+                    senegal: L.geoJSON(null, { style: styles.senegal }),
+                    regions: L.geoJSON(null, { style: styles.regions }),
+                    departements: L.geoJSON(null, { style: styles.departements }),
+                    communes: L.geoJSON(null, { style: styles.communes })
+                };
+
+                // Charger les données GADM
+                this.loadGADMData('senegal', 0);
+                this.loadGADMData('regions', 1);
+                this.loadGADMData('departements', 2);
+                this.loadGADMData('communes', 3);
+
+                console.log('✅ Couches GADM initialisées');
+            }
+            loadGADMData(layerName, level) {
+                console.log(`📥 Chargement GADM ${layerName} (niveau ${level})...`);
+
+                // Utiliser vos fichiers locaux
+                const localUrl = `doc/gadm41_SEN/gadm41_SEN_${level}.json`;
+
+                fetch(localUrl)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`Fichier non trouvé: ${localUrl} - Status: ${response.status}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        console.log(`✅ Données GADM ${layerName} chargées:`, data.features ? data.features.length : '?', 'éléments');
+
+                        // Appliquer le style selon le type de couche
+                        let style;
+                        switch (layerName) {
+                            case 'senegal':
+                                style = { color: '#00853f', weight: 3, opacity: 0.8, fillOpacity: 0.1 };
+                                break;
+                            case 'regions':
+                                style = { color: '#e31b23', weight: 2, opacity: 0.6, fillOpacity: 0.05 };
+                                break;
+                            case 'departements':
+                                style = { color: '#b8860b', weight: 1, opacity: 0.4, fillOpacity: 0.02 };
+                                break;
+                            case 'communes':
+                                style = { color: '#3498db', weight: 0.5, opacity: 0.3, fillOpacity: 0.01 };
+                                break;
+                        }
+
+                        // Ajouter les données à la couche existante
+                        this.gadmLayers[layerName].addData(data);
+
+                        // Si la checkbox est cochée, ajouter à la carte
+                        const checkbox = document.getElementById(`layer-${layerName}`);
+                        if (checkbox && checkbox.checked) {
+                            this.map.addLayer(this.gadmLayers[layerName]);
+                            console.log(`✅ Couche ${layerName} ajoutée à la carte`);
+                        }
+
+                    })
+                    .catch(error => {
+                        console.error(`❌ Erreur chargement GADM ${layerName}:`, error.message);
+                        this.createFallbackBoundaries(layerName);
+                    });
+            }
+
+            createFallbackBoundaries(layerName) {
+                console.log(`🔄 Création de limites de secours pour ${layerName}...`);
+
+                let boundaryData;
+
+                switch (layerName) {
+                    case 'senegal':
+                        boundaryData = {
+                            "type": "FeatureCollection",
+                            "features": [{
+                                "type": "Feature",
+                                "properties": { "NAME_0": "Sénégal" },
+                                "geometry": {
+                                    "type": "Polygon",
+                                    "coordinates": [[
+                                        [-17.535, 12.332], [-11.355, 12.332],
+                                        [-11.355, 16.692], [-17.535, 16.692],
+                                        [-17.535, 12.332]
+                                    ]]
+                                }
+                            }]
+                        };
+                        break;
+
+                    case 'regions':
+                        // Régions approximatives du Sénégal
+                        boundaryData = {
+                            "type": "FeatureCollection",
+                            "features": [
+                                {
+                                    "type": "Feature",
+                                    "properties": { "NAME_1": "Dakar" },
+                                    "geometry": {
+                                        "type": "Polygon",
+                                        "coordinates": [[
+                                            [-17.5, 14.6], [-17.0, 14.6], [-17.0, 14.8], [-17.5, 14.8], [-17.5, 14.6]
+                                        ]]
+                                    }
+                                },
+                                {
+                                    "type": "Feature",
+                                    "properties": { "NAME_1": "Thiès" },
+                                    "geometry": {
+                                        "type": "Polygon",
+                                        "coordinates": [[
+                                            [-17.2, 14.5], [-16.8, 14.5], [-16.8, 15.0], [-17.2, 15.0], [-17.2, 14.5]
+                                        ]]
+                                    }
+                                },
+                                {
+                                    "type": "Feature",
+                                    "properties": { "NAME_1": "Saint-Louis" },
+                                    "geometry": {
+                                        "type": "Polygon",
+                                        "coordinates": [[
+                                            [-16.5, 15.5], [-15.0, 15.5], [-15.0, 16.5], [-16.5, 16.5], [-16.5, 15.5]
+                                        ]]
+                                    }
+                                }
+                            ]
+                        };
+                        break;
+
+                    default:
+                        console.log(`⚠️ Aucune donnée de secours pour ${layerName}`);
+                        return;
+                }
+
+                // Appliquer le style
+                let style;
+                switch (layerName) {
+                    case 'senegal':
+                        style = { color: '#00853f', weight: 3, opacity: 0.8, fillOpacity: 0.1 };
+                        break;
+                    case 'regions':
+                        style = { color: '#e31b23', weight: 2, opacity: 0.6, fillOpacity: 0.05 };
+                        break;
+                    case 'departements':
+                        style = { color: '#fdef42', weight: 1, opacity: 0.4, fillOpacity: 0.02 };
+                        break;
+                    case 'communes':
+                        style = { color: '#3498db', weight: 0.5, opacity: 0.3, fillOpacity: 0.01 };
+                        break;
+                }
+
+                // Ajouter les données à la couche
+                this.gadmLayers[layerName].addData(boundaryData);
+                console.log(`✅ Limites de secours créées pour ${layerName}`);
+            }
+
+            createFallbackRegions() {
+                console.log('🔄 Création de régions de fallback...');
+
+                // Régions approximatives du Sénégal
+                const regions = {
+                    "type": "FeatureCollection",
+                    "features": [
+                        {
+                            "type": "Feature",
+                            "properties": { "name": "Dakar" },
+                            "geometry": {
+                                "type": "Polygon",
+                                "coordinates": [[
+                                    [-17.5, 14.6], [-17.3, 14.6], [-17.3, 14.8], [-17.5, 14.8], [-17.5, 14.6]
+                                ]]
+                            }
+                        },
+                        {
+                            "type": "Feature",
+                            "properties": { "name": "Thiès" },
+                            "geometry": {
+                                "type": "Polygon",
+                                "coordinates": [[
+                                    [-17.2, 14.5], [-16.8, 14.5], [-16.8, 15.0], [-17.2, 15.0], [-17.2, 14.5]
+                                ]]
+                            }
+                        }
+                    ]
+                };
+
+                this.gadmLayers.regions.addData(regions);
+                console.log('✅ Régions fallback créées');
+            }
+
+            createFallbackDepartements() {
+                console.log('🔄 Création de départements de fallback...');
+
+                // Départements approximatifs
+                const departements = {
+                    "type": "FeatureCollection",
+                    "features": [
+                        {
+                            "type": "Feature",
+                            "properties": { "name": "Dakar" },
+                            "geometry": {
+                                "type": "Polygon",
+                                "coordinates": [[
+                                    [-17.45, 14.65], [-17.35, 14.65], [-17.35, 14.75], [-17.45, 14.75], [-17.45, 14.65]
+                                ]]
+                            }
+                        }
+                    ]
+                };
+
+                this.gadmLayers.departements.addData(departements);
+                console.log('✅ Départements fallback créés');
+            }
+            initRRSLayers() {
+                console.log('📡 Initialisation des couches RRS...');
+
+                // Utiliser FeatureGroup pour les couches RRS
+                this.rrsLayers.rrs1 = L.featureGroup();
+                this.rrsLayers.rrs2 = L.featureGroup();
+                this.rrsLayers.permanent = L.featureGroup();
+
+                // Ajouter les couches à la carte par défaut (puisque les checkboxes sont cochées)
+                if (document.getElementById('layer-rrs1').checked) {
+                    this.map.addLayer(this.rrsLayers.rrs1);
+                    console.log('✅ Couche RRS1 ajoutée à la carte');
+                }
+                if (document.getElementById('layer-rrs2').checked) {
+                    this.map.addLayer(this.rrsLayers.rrs2);
+                    console.log('✅ Couche RRS2 ajoutée à la carte');
+                }
+                if (document.getElementById('layer-permanent').checked) {
+                    this.map.addLayer(this.rrsLayers.permanent);
+                    console.log('✅ Couche Stations Permanentes ajoutée à la carte');
+                }
+
+                console.log('✅ Couches RRS initialisées (FeatureGroup)');
+            }
+
+            createRRS1Popup(properties) {
+                return `
+                    <div style="min-width: 250px; font-family: 'Segoe UI', sans-serif;">
+                        <div style="
+                            background: linear-gradient(90deg, #00853f, #00a651);
+                            color: white;
+                            padding: 15px;
+                            margin: -15px -15px 15px -15px;
+                            border-radius: 8px 8px 0 0;
+                            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+                        ">
+                            <h4 style="margin: 0 0 5px 0; font-size: 1.1rem;">${properties.code || 'N/A'}</h4>
+                            <p style="margin: 0; opacity: 0.9; font-size: 0.9rem;">RRS04 1er Ordre</p>
+                        </div>
+                        <div style="padding: 0 5px;">
+                            <p style="margin: 8px 0; display: flex; justify-content: space-between;">
+                                <span style="color: #7f8c8d;">Type:</span>
+                                <strong style="color: #2c3e50;">RRS1</strong>
+                            </p>
+                            ${properties.nom ? `<p style="margin: 8px 0;"><span style="color: #7f8c8d;">Nom:</span> ${properties.nom}</p>` : ''}
+                            ${properties.localisation ? `<p style="margin: 8px 0;"><span style="color: #7f8c8d;">Localisation:</span> ${properties.localisation}</p>` : ''}
+                            ${properties.region ? `<p style="margin: 8px 0;"><span style="color: #7f8c8d;">Région:</span> ${properties.region}</p>` : ''}
+                            <p style="margin: 8px 0;"><span style="color: #7f8c8d;">Coordonnées UTM:</span> ${properties.coordinates[0].toFixed(2)}, ${properties.coordinates[1].toFixed(2)}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            createRRS2Popup(properties) {
+                return `
+                    <div style="min-width: 250px; font-family: 'Segoe UI', sans-serif;">
+                        <div style="
+                            background: linear-gradient(90deg, #fdef42, #d4b300);
+                            color: #2c3e50;
+                            padding: 15px;
+                            margin: -15px -15px 15px -15px;
+                            border-radius: 8px 8px 0 0;
+                        ">
+                            <h4 style="margin: 0 0 5px 0; font-size: 1.1rem;">${properties.code || 'N/A'}</h4>
+                            <p style="margin: 0; opacity: 0.9; font-size: 0.9rem;">RRS04 2ème Ordre</p>
+                        </div>
+                        <div style="padding: 0 5px;">
+                            <p style="margin: 8px 0; display: flex; justify-content: space-between;">
+                                <span style="color: #7f8c8d;">Type:</span>
+                                <strong style="color: #2c3e50;">RRS2</strong>
+                            </p>
+                            ${properties.nom ? `<p style="margin: 8px 0;"><span style="color: #7f8c8d;">Nom:</span> ${properties.nom}</p>` : ''}
+                            ${properties.localisation ? `<p style="margin: 8px 0;"><span style="color: #7f8c8d;">Localisation:</span> ${properties.localisation}</p>` : ''}
+                            ${properties.region ? `<p style="margin: 8px 0;"><span style="color: #7f8c8d;">Région:</span> ${properties.region}</p>` : ''}
+                            <p style="margin: 8px 0;"><span style="color: #7f8c8d;">Coordonnées UTM:</span> ${properties.coordinates[0].toFixed(2)}, ${properties.coordinates[1].toFixed(2)}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            createPermanentPopup(properties) {
+                return `
+                    <div style="min-width: 250px; font-family: 'Segoe UI', sans-serif;">
+                        <div style="
+                            background: linear-gradient(90deg, #3498db, #2980b9);
+                            color: white;
+                            padding: 15px;
+                            margin: -15px -15px 15px -15px;
+                            border-radius: 8px 8px 0 0;
+                            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+                        ">
+                            <h4 style="margin: 0 0 5px 0; font-size: 1.1rem;">${properties.code || 'N/A'}</h4>
+                            <p style="margin: 0; opacity: 0.9; font-size: 0.9rem;">Station GNSS Permanente</p>
+                        </div>
+                        <div style="padding: 0 5px;">
+                            <p style="margin: 8px 0; display: flex; justify-content: space-between;">
+                                <span style="color: #7f8c8d;">Type:</span>
+                                <strong style="color: #2c3e50;">Station Permanente</strong>
+                            </p>
+                            ${properties.nom ? `<p style="margin: 8px 0;"><span style="color: #7f8c8d;">Nom:</span> ${properties.nom}</p>` : ''}
+                            ${properties.localisation ? `<p style="margin: 8px 0;"><span style="color: #7f8c8d;">Localisation:</span> ${properties.localisation}</p>` : ''}
+                            ${properties.region ? `<p style="margin: 8px 0;"><span style="color: #7f8c8d;">Région:</span> ${properties.region}</p>` : ''}
+                            <p style="margin: 8px 0;"><span style="color: #7f8c8d;">Coordonnées UTM:</span> ${properties.coordinates[0].toFixed(2)}, ${properties.coordinates[1].toFixed(2)}</p>
+                            <div style="background: #f8f9fa; padding: 10px; border-radius: 6px; margin-top: 10px;">
+                                <p style="margin: 0; font-size: 0.8rem; color: #3498db; font-weight: 600;">
+                                    📡 Station GNSS active 24h/24
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            loadRRSData(layerName, geometries) {
+                console.log(`🔄 Chargement des données RRS pour ${layerName}:`, geometries.length, 'points');
+
+                let validPoints = 0;
+
+                geometries.forEach((geometry, index) => {
+                    if (!geometry.coordinates) {
+                        console.warn(`⚠️ Point ${index} sans coordonnées:`, geometry);
+                        return;
+                    }
+
+                    // Convertir les coordonnées UTM en coordonnées géographiques
+                    const [latitude, longitude] = this.utmToLatLng(geometry.coordinates);
+
+                    // Vérifier que les coordonnées sont valides
+                    if (!latitude || !longitude || isNaN(latitude) || isNaN(longitude)) {
+                        console.warn(`⚠️ Coordonnées invalides pour le point ${index}:`, geometry.coordinates, '->', [latitude, longitude]);
+                        return;
+                    }
+
+                    // Déterminer le style du marqueur selon le type
+                    const isRRS1 = layerName === 'rrs1';
+                    const isRRS2 = layerName === 'rrs2';
+                    const isPermanent = layerName === 'permanent';
+
+                    let markerHtml;
+                    let iconSize;
+                    let iconAnchor;
+
+                    if (isRRS1) {
+                        // Cercle vert pour 1er ordre
+                        markerHtml = `
+                            <div style="
+                                width: 15px; 
+                                height: 15px; 
+                                background: #00853f;
+                                border: 3px solid white;
+                                border-radius: 50%;
+                                box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+                            "></div>
+                        `;
+                        iconSize = [20, 20];
+                        iconAnchor = [10, 10];
+                    } else if (isRRS2) {
+                        // Triangle jaune pour 2ème ordre
+                        markerHtml = `
+                            <div style="
+                                position: relative;
+                                width: 18px;
+                                height: 16px;
+                            ">
+                                <!-- Contour jaune -->
+                                <div style="
+                                    position: absolute;
+                                    width: 0;
+                                    height: 0;
+                                    border-left: 9px solid transparent;
+                                    border-right: 9px solid transparent;
+                                    border-bottom: 16px solid #fdef42;
+                                    border-top: 0;
+                                    left: 0;
+                                    top: 0;
+                                "></div>
+                                <!-- Triangle rouge intérieur -->
+                                <div style="
+                                    position: absolute;
+                                    width: 0;
+                                    height: 0;
+                                    border-left: 7px solid transparent;
+                                    border-right: 7px solid transparent;
+                                    border-bottom: 12px solid #e31b23;
+                                    border-top: 0;
+                                    left: 2px;
+                                    top: 2px;
+                                "></div>
+                            </div>
+                        `;
+                        iconSize = [24, 20];
+                        iconAnchor = [12, 20];
+                    } else if (isPermanent) {
+                        // Étoile bleue pour stations permanentes
+                        markerHtml = `
+                            <div style="
+                                width: 20px;
+                                height: 20px;
+                                background: #3498db;
+                                border: 3px solid white;
+                                border-radius: 50%;
+                                box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                color: white;
+                                font-weight: bold;
+                                font-size: 12px;
+                            ">S</div>
+                        `;
+                        iconSize = [24, 24];
+                        iconAnchor = [12, 12];
+                    }
+
+                    const marker = L.marker([latitude, longitude], {
+                        icon: L.divIcon({
+                            className: `custom-marker ${isRRS1 ? 'rrs1-marker' : isRRS2 ? 'rrs2-marker' : 'permanent-marker'}`,
+                            html: markerHtml,
+                            iconSize: iconSize,
+                            iconAnchor: iconAnchor
+                        })
+                    });
+
+                    // Ajouter le popup
+                    const pointData = {
+                        code: `${isPermanent ? 'STATION' : isRRS1 ? 'RRS1' : 'RRS2'}-${index + 1}`,
+                        nom: `${isPermanent ? 'Station Permanente' : isRRS1 ? 'Point 1er Ordre' : 'Point 2ème Ordre'} ${index + 1}`,
+                        localisation: isPermanent ? 'Station GNSS permanente' : 'Localisation à définir',
+                        region: this.determineRegion(geometry.coordinates),
+                        coordinates: geometry.coordinates
+                    };
+
+                    let popupContent;
+                    if (isRRS1) {
+                        popupContent = this.createRRS1Popup(pointData);
+                    } else if (isRRS2) {
+                        popupContent = this.createRRS2Popup(pointData);
+                    } else {
+                        popupContent = this.createPermanentPopup(pointData);
+                    }
+                    marker.bindPopup(popupContent);
+
+                    // Ajouter le marqueur à la couche
+                    this.rrsLayers[layerName].addLayer(marker);
+                    validPoints++;
+                });
+
+                console.log(`✅ ${validPoints} marqueurs valides ajoutés à ${layerName}`);
+                console.log(`🔍 Vérification couche ${layerName}:`, this.rrsLayers[layerName].getLayers().length, 'marqueurs');
+            }
+
+            // Recherche hiérarchique par localisation
+            initLocationSearch() {
+                // Initialiser les départements et communes au chargement
+                this.updateDepartements(document.getElementById('search-region').value);
+
+                // Événement pour le changement de région
+                document.getElementById('search-region').addEventListener('change', (e) => {
+                    const region = e.target.value;
+                    this.updateDepartements(region);
+                    // Réinitialiser les autres selects
+                    document.getElementById('search-departement').value = '';
+                    document.getElementById('search-commune').value = '';
+                    this.updateCommunes('');
+                });
+
+                // Événement pour le changement de département
+                document.getElementById('search-departement').addEventListener('change', (e) => {
+                    const departement = e.target.value;
+                    this.updateCommunes(departement);
+                    // Réinitialiser la commune
+                    document.getElementById('search-commune').value = '';
+                });
+
+                // Recherche par localisation avec le bouton
+                document.getElementById('search-location').addEventListener('click', () => {
+                    this.searchByLocation();
+                });
+
+                // Recherche avec la touche Entrée sur TOUS les selects
+                const searchInputs = ['search-region', 'search-departement', 'search-commune'];
+                searchInputs.forEach(id => {
+                    document.getElementById(id).addEventListener('keypress', (e) => {
+                        if (e.key === 'Enter') {
+                            this.searchByLocation();
+                        }
+                    });
+                });
+
+                console.log('✅ Recherche hiérarchique initialisée');
+            }
+
+            updateDepartements(region) {
+                const departementSelect = document.getElementById('search-departement');
+                departementSelect.innerHTML = '<option value="">Tous les départements</option>';
+
+                if (region && departementsParRegion[region]) {
+                    departementsParRegion[region].forEach(dept => {
+                        const option = document.createElement('option');
+                        option.value = dept;
+                        option.textContent = dept;
+                        departementSelect.appendChild(option);
+                    });
+                }
+            }
+
+            updateCommunes(departement) {
+                const communeSelect = document.getElementById('search-commune');
+                communeSelect.innerHTML = '<option value="">Toutes les communes</option>';
+
+                if (departement && communesParDepartement[departement]) {
+                    communesParDepartement[departement].forEach(commune => {
+                        const option = document.createElement('option');
+                        option.value = commune;
+                        option.textContent = commune;
+                        communeSelect.appendChild(option);
+                    });
+                }
+            }
+
+            showSearchResult(region, departement, commune, count) {
+                let message = `🎯 ${count} point(s) trouvé(s)`;
+                const criteria = [];
+
+                if (region) criteria.push(`région: ${region}`);
+                if (departement) criteria.push(`département: ${departement}`);
+                if (commune) criteria.push(`commune: ${commune}`);
+
+                if (criteria.length > 0) {
+                    message += ` (${criteria.join(', ')})`;
+                }
+
+                console.log(`📋 ${message}`);
+
+                // Afficher un message temporaire à l'utilisateur
+                this.showTempMessage(message, 'success');
+            }
+
+            showNoResultsMessage(region, departement, commune) {
+                let message = "❌ Aucun point trouvé";
+                const criteria = [];
+
+                if (region) criteria.push(`région: ${region}`);
+                if (departement) criteria.push(`département: ${departement}`);
+                if (commune) criteria.push(`commune: ${commune}`);
+
+                if (criteria.length > 0) {
+                    message += ` pour ${criteria.join(', ')}`;
+                }
+
+                message += ". Essayez d'élargir votre recherche.";
+
+                console.log(`⚠️ ${message}`);
+                this.showTempMessage(message, 'error');
+            }
+            showTempMessage(message, type = 'info') {
+                // Créer un élément de message
+                const messageDiv = document.createElement('div');
+                messageDiv.style.cssText = `
+        position: fixed;
+        top: 100px;
+        right: 20px;
+        background: ${type === 'success' ? '#00853f' : type === 'error' ? '#e31b23' : '#3498db'};
+        color: white;
+        padding: 12px 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 10000;
+        font-weight: 500;
+        max-width: 300px;
+        animation: slideInRight 0.3s ease;
+    `;
+
+                messageDiv.textContent = message;
+                document.body.appendChild(messageDiv);
+
+                // Supprimer après 4 secondes
+                setTimeout(() => {
+                    if (messageDiv.parentNode) {
+                        messageDiv.parentNode.removeChild(messageDiv);
+                    }
+                }, 4000);
+            }
+            // Fonction utilitaire pour normaliser les noms de régions
+            normalizeRegion(regionName) {
+                const accents = {
+                    'à': 'a', 'â': 'a', 'ä': 'a',
+                    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+                    'î': 'i', 'ï': 'i',
+                    'ô': 'o', 'ö': 'o',
+                    'ù': 'u', 'û': 'u', 'ü': 'u',
+                    'ç': 'c'
+                };
+
+                return regionName
+                    .toLowerCase()
+                    .split('')
+                    .map(char => accents[char] || char)
+                    .join('')
+                    .replace(/[^a-z0-9]/g, '');
+            }
+
+            toggleGADMLayer(layerName, visible) {
+                const layer = this.gadmLayers[layerName];
+                if (layer) {
+                    if (visible) {
+                        this.map.addLayer(layer);
+                        console.log(`✅ Couche GADM ${layerName} activée`);
+                    } else {
+                        this.map.removeLayer(layer);
+                        console.log(`❌ Couche GADM ${layerName} désactivée`);
+                    }
+                }
+            }
+
+            toggleRRSLayer(layerName, visible) {
+                const layer = this.rrsLayers[layerName];
+                if (layer) {
+                    if (visible) {
+                        this.map.addLayer(layer);
+                        console.log(`✅ Couche RRS ${layerName} ACTIVÉE - Marqueurs:`, layer.getLayers().length);
+                    } else {
+                        this.map.removeLayer(layer);
+                        console.log(`❌ Couche RRS ${layerName} DÉSACTIVÉE`);
+                    }
+                } else {
+                    console.error(`❌ Couche RRS ${layerName} non trouvée`);
+                }
+            }
+
+            changeMapType(type) {
+                console.log('🔄 Changement de fond de carte:', type);
+
+                Object.values(this.mapLayers).forEach(layer => {
+                    if (layer && this.map.hasLayer(layer)) {
+                        this.map.removeLayer(layer);
+                    }
+                });
+
+                if (this.mapLayers[type]) {
+                    this.mapLayers[type].addTo(this.map);
+                    console.log('✅ Couche', type, 'activée');
+                } else {
+                    this.mapLayers.osm.addTo(this.map);
+                }
+
+                this.currentMapType = type;
+            }
+
+            enableLocation() {
+                if (!navigator.geolocation) {
+                    alert("La géolocalisation n'est pas supportée par votre navigateur.");
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        if (this.userLocationMarker) {
+                            this.map.removeLayer(this.userLocationMarker);
+                        }
+                        this.userLocationMarker = L.marker([lat, lng], {
+                            icon: L.divIcon({
+                                className: 'custom-marker',
+                                html: `<div style="width:22px;height:22px;background:#00853f;border:3px solid white;border-radius:50%;box-shadow:0 3px 10px rgba(0,0,0,0.3);"></div>`,
+                                iconSize: [22, 22],
+                                iconAnchor: [11, 11]
+                            })
+                        }).addTo(this.map).bindPopup("Vous êtes ici").openPopup();
+                        this.map.setView([lat, lng], 14);
+                    },
+                    (err) => {
+                        alert("Impossible d'obtenir votre position.");
+                    }
+                );
+            }
+
+            toggleLayerPanel() {
+                const panel = document.getElementById('layer-panel');
+                const overlay = document.getElementById('overlay');
+                panel.classList.toggle('active');
+                overlay.classList.toggle('active');
+            }
+
+            closeLayerPanel() {
+                const panel = document.getElementById('layer-panel');
+                const overlay = document.getElementById('overlay');
+                panel.classList.remove('active');
+                overlay.classList.remove('active');
+            }
+
+            filterPoints() {
+                const typeFilter = document.getElementById('filter-type').value;
+                const searchTerm = document.getElementById('search-text').value.toLowerCase().trim();
+
+                console.log(`🔍 Recherche par critères: type=${typeFilter}, texte="${searchTerm}"`);
+
+                let filtered = this.allPoints;
+
+                // Filtre par type
+                if (typeFilter !== 'all') {
+                    filtered = filtered.filter(point => point.type === typeFilter);
+                    console.log(`📊 Après filtre type: ${filtered.length} points`);
+                }
+
+                // Filtre par texte
+                if (searchTerm) {
+                    filtered = filtered.filter(point =>
+                        point.code.toLowerCase().includes(searchTerm) ||
+                        point.nom.toLowerCase().includes(searchTerm) ||
+                        (point.localisation && point.localisation.toLowerCase().includes(searchTerm)) ||
+                        (point.region && point.region.toLowerCase().includes(searchTerm))
+                    );
+                    console.log(`📊 Après filtre texte: ${filtered.length} points`);
+                }
+
+                this.currentPoints = filtered;
+                this.updatePointsList();
+                this.updateStats();
+
+                // Feedback à l'utilisateur
+                if (filtered.length === 0) {
+                    let message = "Aucun point trouvé";
+                    if (typeFilter !== 'all') message += ` pour le type ${typeFilter}`;
+                    if (searchTerm) message += ` avec le texte "${searchTerm}"`;
+                    this.showTempMessage(message, 'error');
+                } else {
+                    this.showTempMessage(`${filtered.length} point(s) trouvé(s)`, 'success');
+                    this.zoomToResults(filtered);
+                }
+            }
+
+            updatePointsList() {
+                const listContainer = document.getElementById('points-list');
+                listContainer.innerHTML = '';
+
+                if (this.currentPoints.length === 0) {
+                    listContainer.innerHTML = `
+                        <div style="text-align: center; padding: 40px 20px; color: #95a5a6;">
+                            <p>Aucun point trouvé</p>
+                            <p style="font-size: 0.8rem; margin-top: 10px;">Utilisez les filtres pour affiner votre recherche</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                this.currentPoints.forEach((point, index) => {
+                    const isRRS1 = point.type === 'RRS1';
+                    const isRRS2 = point.type === 'RRS2';
+                    const isPermanent = point.type === 'PERMANENT';
+                    const [lat, lng] = this.utmToLatLng(point.coordinates);
+
+                    let markerStyle = '';
+                    if (isRRS1) {
+                        markerStyle = 'background: #00853f; border-radius: 50%;';
+                    } else if (isRRS2) {
+                        markerStyle = 'background: #fdef42; clip-path: polygon(50% 0%, 0% 100%, 100% 100%); transform: scale(0.8);';
+                    } else if (isPermanent) {
+                        markerStyle = 'background: #3498db; border-radius: 50%;';
+                    }
+
+                    const item = document.createElement('div');
+                    item.className = 'point-item';
+                    item.innerHTML = `
+                        <div class="point-marker" style="${markerStyle}"></div>
+                        <div class="point-info">
+                            <div class="point-code">${point.code}</div>
+                            <div class="point-name">${point.nom}</div>
+                            <div class="point-location">${point.region} - ${point.localisation}</div>
+                        </div>
+                    `;
+                    item.addEventListener('click', () => {
+                        this.map.setView([lat, lng], 13);
+
+                        let targetLayer;
+                        if (isRRS1) targetLayer = this.rrsLayers.rrs1;
+                        else if (isRRS2) targetLayer = this.rrsLayers.rrs2;
+                        else targetLayer = this.rrsLayers.permanent;
+
+                        let found = false;
+                        targetLayer.eachLayer(marker => {
+                            const markerLatLng = marker.getLatLng();
+                            if (Math.abs(markerLatLng.lat - lat) < 0.001 &&
+                                Math.abs(markerLatLng.lng - lng) < 0.001) {
+                                marker.openPopup();
+                                found = true;
+                            }
+                        });
+
+                        if (!found) {
+                            console.warn('Marqueur non trouvé pour les coordonnées:', [lat, lng]);
+                        }
+                    });
+                    listContainer.appendChild(item);
+                });
+            }
+
+            updateStats() {
+                const rrs1Count = this.currentPoints.filter(p => p.type === 'RRS1').length;
+                const rrs2Count = this.currentPoints.filter(p => p.type === 'RRS2').length;
+                const permanentCount = this.currentPoints.filter(p => p.type === 'PERMANENT').length;
+
+                document.getElementById('count-active').textContent = `${rrs1Count} 1er Ordre`;
+                document.getElementById('count-destroyed').textContent = `${rrs2Count} 2ème Ordre`;
+                document.getElementById('count-permanent').textContent = `${permanentCount} Stations`;
+            }
+
+            initEvents() {
+                // Boutons de fond de carte
+                document.querySelectorAll('.map-type-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const type = e.target.dataset.type;
+                        this.changeMapType(type);
+                        document.querySelectorAll('.map-type-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                    });
+                });
+
+                // Zoom controls
+                document.getElementById('zoom-in').addEventListener('click', () => {
+                    this.map.zoomIn();
+                });
+                document.getElementById('zoom-out').addEventListener('click', () => {
+                    this.map.zoomOut();
+                });
+
+                // Gestion des couches
+                document.getElementById('layer-toggle').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.toggleLayerPanel();
+                });
+                document.getElementById('overlay').addEventListener('click', () => {
+                    this.closeLayerPanel();
+                });
+
+                // Filtres
+                document.getElementById('filter-type').addEventListener('change', (e) => {
+                    this.filterPoints();
+                });
+                document.getElementById('search-text').addEventListener('input', (e) => {
+                    this.filterPoints();
+                });
+
+                // CORRECTION RECHERCHE PAR CRITÈRES AVEC ENTRÉE
+                document.getElementById('search-text').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.filterPoints();
+                    }
+                });
+
+                // AJOUTEZ AUSSI LA RECHERCHE AVEC ENTRÉE SUR LE FILTRE TYPE
+                document.getElementById('filter-type').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.filterPoints();
+                    }
+                });
+
+                // Couches GADM - maintenant cochées par défaut
+                document.getElementById('layer-senegal').addEventListener('change', (e) => {
+                    this.toggleGADMLayer('senegal', e.target.checked);
+                });
+                document.getElementById('layer-regions').addEventListener('change', (e) => {
+                    this.toggleGADMLayer('regions', e.target.checked);
+                });
+                document.getElementById('layer-departements').addEventListener('change', (e) => {
+                    this.toggleGADMLayer('departements', e.target.checked);
+                });
+                document.getElementById('layer-communes').addEventListener('change', (e) => {
+                    this.toggleGADMLayer('communes', e.target.checked);
+                });
+
+                // Couches RRS
+                document.getElementById('layer-rrs1').addEventListener('change', (e) => {
+                    this.toggleRRSLayer('rrs1', e.target.checked);
+                });
+                document.getElementById('layer-rrs2').addEventListener('change', (e) => {
+                    this.toggleRRSLayer('rrs2', e.target.checked);
+                });
+                document.getElementById('layer-permanent').addEventListener('change', (e) => {
+                    this.toggleRRSLayer('permanent', e.target.checked);
+                });
+
+                document.getElementById('locate-btn').addEventListener('click', () => {
+                    this.enableLocation();
+                });
+            }
+        }
+
+        // DÉMARRAGE
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log('🚀 DOM chargé - Attente des bibliothèques...');
+
+            // Attendre que tout soit chargé
+            setTimeout(() => {
+                if (typeof L === 'undefined') {
+                    console.error('❌ Leaflet non chargé');
+                    alert('Erreur: Leaflet non chargé');
+                    return;
+                }
+
+                if (typeof proj4 === 'undefined') {
+                    console.warn('⚠️ Proj4 non chargé, utilisation méthode manuelle');
+                } else {
+                    console.log('✅ Proj4 version:', proj4.version);
+                }
+
+                console.log('✅ Leaflet version:', L.version);
+                window.geodesicMap = new GeodesicMap();
+
+                setTimeout(() => {
+                    if (window.geodesicMap && window.geodesicMap.map) {
+                        window.geodesicMap.map.invalidateSize(true);
+                        console.log('✅ Redimensionnement final de la carte');
+                    }
+                }, 500);
+
+            }, 100); // Petit délai pour s'assurer que tout est chargé
+        });
+    </script>
+</body>
+
+</html>
